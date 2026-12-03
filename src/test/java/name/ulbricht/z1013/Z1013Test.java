@@ -3,6 +3,8 @@ package name.ulbricht.z1013;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+
 import org.junit.jupiter.api.Test;
 
 final class Z1013Test {
@@ -33,17 +35,93 @@ final class Z1013Test {
         assertTrue(text.contains("#"), text);
     }
 
+    // Types a monitor command and gives the monitor time to run it
+    private void command(final Z1013 target, final String command) {
+        target.keyboard().type(command + "\r");
+        while (target.keyboard().typing()) {
+            target.run(ONE_SECOND / 10);
+        }
+        target.run(ONE_SECOND / 2);
+    }
+
     @Test
     void monitorDisplaysMemoryTypedAsCommand() {
         this.computer.run(ONE_SECOND);
-        this.computer.keyboard().type("D F000 F007\r");
-        while (this.computer.keyboard().typing()) {
-            this.computer.run(ONE_SECOND / 10);
-        }
-        this.computer.run(ONE_SECOND);
+        command(this.computer, "D F000 F007");
         final var text = screenText();
         // the address and the eight bytes, followed by their sum
         assertTrue(text.contains("F000 18 0D 21 4D 00 11 4E 00"), text);
+    }
+
+    @Test
+    void saveWritesWholeBlocksToTheTapeFile() {
+        final var written = new ByteArrayOutputStream();
+        this.computer.tape().setOutput(written::writeBytes);
+        for (var address = 0x1000; address < 0x1060; address++) {
+            this.computer.write(address, address * 7);
+        }
+        this.computer.run(ONE_SECOND);
+        command(this.computer, "S 1000 1045");
+        command(this.computer, "S 1050 1050");
+        final var bytes = written.toByteArray();
+        // three blocks (1000, 1020, 1040), then one block from 1050
+        assertEquals(4 * Program.BLOCK, bytes.length);
+        for (var index = 0; index < 3 * Program.BLOCK; index++) {
+            assertEquals((0x1000 + index) * 7 & 0xFF, bytes[index] & 0xFF);
+        }
+        assertEquals(0x1050 * 7 & 0xFF, bytes[3 * Program.BLOCK] & 0xFF);
+        // back in the monitor
+        command(this.computer, "D 1001 1002");
+        assertTrue(screenText().contains("1001 07 0E"), screenText());
+    }
+
+    @Test
+    void loadReadsTheTapeFileAndReturnsToTheMonitor() {
+        final var tape = new byte[3 * Program.BLOCK];
+        for (var index = 0; index < tape.length; index++) {
+            tape[index] = (byte) (index + 1);
+        }
+        this.computer.tape().setInput(tape);
+        this.computer.write(0x2046, 0x55);
+        this.computer.run(ONE_SECOND);
+        command(this.computer, "L 2000 2045");
+        // pairs of bytes are stored up to the end address, as in the original
+        for (var index = 0; index <= 0x45; index++) {
+            assertEquals(index + 1, this.computer.read(0x2000 + index));
+        }
+        assertEquals(0x55, this.computer.read(0x2046));
+        assertEquals(0, this.computer.tape().remaining());
+
+        command(this.computer, "D 2000 2007");
+        assertTrue(screenText().contains("2000 01 02 03 04 05 06 07 08"), screenText());
+    }
+
+    @Test
+    void loadContinuesWhereTheLastOneStopped() {
+        final var program = new Program(0x3000, 0x303F, 0x3000, 'C', "TWO", new byte[2 * Program.BLOCK]);
+        final var file = program.toBytes();
+        file[Program.BLOCK] = 0x11;
+        file[2 * Program.BLOCK] = 0x22;
+        this.computer.tape().setInput(file);
+        this.computer.run(ONE_SECOND);
+        command(this.computer, "L 3000 3000");
+        command(this.computer, "L 3100 3100");
+        // the Headersave header is skipped
+        assertEquals(0x11, this.computer.read(0x3000));
+        assertEquals(0x22, this.computer.read(0x3100));
+    }
+
+    @Test
+    void withoutFilesTheOriginalRoutinesRun() {
+        this.computer.run(ONE_SECOND);
+        this.computer.keyboard().type("S 1000 1000\r");
+        while (this.computer.keyboard().typing()) {
+            this.computer.run(ONE_SECOND / 10);
+        }
+        this.computer.run(ONE_SECOND / 10);
+        // the monitor is still busy with the leader tone, inside CSAVE
+        final var pc = this.computer.cpu().pc();
+        assertTrue(pc >= 0xF369 && pc < 0xF3F8, Integer.toHexString(pc));
     }
 
     @Test

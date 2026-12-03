@@ -46,6 +46,13 @@ build and ROMs: `README.md`.
   strokes (shift key first, timing in clock cycles). The PC keyboard types characters with the
   case swapped (Z1013 letters are upper case without shift); Enter, ←/Backspace, →, Ctrl+letter
   (control codes) and Ctrl+R (reset) are handled in `Z1013App`.
+- `Program` reads and writes the Headersave format (`.z80`: 32-byte header with the mark
+  `D3 D3 D3` at offset 13, data padded to blocks of 32). `Tape` holds the files for the monitor
+  commands `L` and `S`: while one is chosen, `Z1013` intercepts `CLOAD` (F3F8) and `CSAVE`
+  (F369) before they run, copies the blocks with the original's address rules and returns like
+  their `RET`. Without files the original routines run (the cassette signal on port B bits 6/7
+  is not emulated yet). The 3K BASIC calls them through the monitor's jump table, so its
+  `CSAVE`/`CLOAD` work with the files.
 - The keyboard layers follow the table in the monitor (normal, S1–S4); `docs/design.md` lists
   them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
 - Look at the Z1013 screen without opening a window:

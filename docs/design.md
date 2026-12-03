@@ -32,7 +32,9 @@ From top to bottom:
 
 1. **Toolbar:**
    - Pause, Step
-   - Load program …, Save …, Screenshot
+   - Load program …, Save program …, Screenshot
+   - Tape menu: file for `L`, file for `S`, rewind the file for `L`, remove both; next to it the
+     chosen files ("cassette" when none is chosen and the monitor uses the real tape signal)
    - clock rate as a segmented control: 1 MHz · 2 MHz · 4 MHz · Max
    - Settings, keyboard on/off, sidebar on/off
 2. **Work area:** the board as the background, with these items on it:

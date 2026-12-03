@@ -1,16 +1,38 @@
 package name.ulbricht.z1013;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
 import java.util.ResourceBundle;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Control;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Separator;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.ToolBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
+import javafx.stage.FileChooser;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -33,6 +55,12 @@ public final class Z1013App extends Application {
     private final WritableImage image = new WritableImage(Display.SIZE,
             Display.SIZE);
     private final Phosphor phosphor = Phosphor.GREEN;
+    private final ResourceBundle messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
+    private final Label tapeState = new Label();
+    private Stage stage;
+    private Path tapeInput;
+    private Path tapeOutput;
+    private Path directory;
     private long lastNanos = -1;
     private double cycleBudget;
 
@@ -42,25 +70,27 @@ public final class Z1013App extends Application {
 
     @Override
     public void start(final Stage stage) {
-        final var messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
+        this.stage = stage;
         final var view = new ImageView(this.image);
         view.setSmooth(false);
-        final var root = new StackPane(view);
-        root.setStyle("-fx-background-color: #121417;");
+        final var surface = new StackPane(view);
+        surface.setStyle("-fx-background-color: #121417;");
         // Integer scaling: the largest whole multiple of 256 pixels that fits
         final Runnable rescale = () -> {
             final var size = Display.SIZE;
-            final var factor = Math.max(1, Math.floor(Math.min(root.getWidth(), root.getHeight()) / size));
+            final var factor = Math.max(1, Math.floor(Math.min(surface.getWidth(), surface.getHeight()) / size));
             view.setFitWidth(size * factor);
             view.setFitHeight(size * factor);
         };
-        root.widthProperty().addListener((_, _, _) -> rescale.run());
-        root.heightProperty().addListener((_, _, _) -> rescale.run());
+        surface.widthProperty().addListener((_, _, _) -> rescale.run());
+        surface.heightProperty().addListener((_, _, _) -> rescale.run());
+        final var root = new BorderPane(surface);
+        root.setTop(toolBar());
 
         final var bounds = Screen.getPrimary().getVisualBounds();
         final var scale = Math.min(1, Math.min(bounds.getWidth() * SCREEN_SHARE / PREFERRED_WIDTH,
                 bounds.getHeight() * SCREEN_SHARE / PREFERRED_HEIGHT));
-        stage.setTitle(messages.getString("app.title"));
+        stage.setTitle(text("app.title"));
         final var scene = new Scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         scene.addEventFilter(KeyEvent.KEY_TYPED, this::keyTyped);
@@ -73,6 +103,215 @@ public final class Z1013App extends Application {
                 frame(now);
             }
         }.start();
+    }
+
+    // The toolbar does not take the focus, so that all keys go to the Z1013
+    private ToolBar toolBar() {
+        final var load = new Button(text("program.load"));
+        load.setOnAction(_ -> loadProgram());
+        final var save = new Button(text("program.save"));
+        save.setOnAction(_ -> saveProgram());
+        final var input = new MenuItem(text("tape.input"));
+        input.setOnAction(_ -> chooseTapeInput());
+        final var output = new MenuItem(text("tape.output"));
+        output.setOnAction(_ -> chooseTapeOutput());
+        final var rewind = new MenuItem(text("tape.rewind"));
+        rewind.setOnAction(_ -> insertTapeInput(this.tapeInput));
+        final var eject = new MenuItem(text("tape.eject"));
+        eject.setOnAction(_ -> {
+            insertTapeInput(null);
+            insertTapeOutput(null);
+        });
+        final var tape = new MenuButton(text("tape"), null, input, output, new SeparatorMenuItem(), rewind, eject);
+        for (final var control : new Control[] {load, save, tape}) {
+            control.setFocusTraversable(false);
+        }
+        updateTapeState();
+        return new ToolBar(load, save, new Separator(), tape, this.tapeState);
+    }
+
+    private void loadProgram() {
+        final var chooser = fileChooser(text("program.load"));
+        final var file = chooser.showOpenDialog(this.stage);
+        if (file == null) {
+            return;
+        }
+        final var bytes = readFile(file.toPath());
+        if (bytes == null) {
+            return;
+        }
+        final Program program;
+        if (Program.hasHeader(bytes)) {
+            try {
+                program = Program.read(bytes);
+            } catch (final IllegalArgumentException e) {
+                showError(String.format(text("error.read"), file, e.getMessage()));
+                return;
+            }
+        } else {
+            final var dialog = new TextInputDialog("0100");
+            dialog.initOwner(this.stage);
+            dialog.setTitle(text("program.address.title"));
+            dialog.setHeaderText(null);
+            dialog.setContentText(text("program.address.text"));
+            final var address = dialog.showAndWait().stream().mapToInt(Z1013App::parseAddress).findFirst();
+            if (address.isEmpty()) {
+                return;
+            }
+            if (address.getAsInt() < 0 || bytes.length == 0 || bytes.length > 0x10000) {
+                showError(text("program.invalid"));
+                return;
+            }
+            program = Program.raw(bytes, address.getAsInt(), file.getName());
+        }
+        program.load(this.computer);
+        final var start = new ButtonType(text("program.start"), ButtonBar.ButtonData.OK_DONE);
+        final var close = new ButtonType(text("program.close"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        final var alert = new Alert(Alert.AlertType.INFORMATION, String.format(text("program.loaded.text"),
+                program.name(), program.type(), program.start(), program.end(), program.run()), start, close);
+        alert.initOwner(this.stage);
+        alert.setTitle(text("program.loaded.title"));
+        alert.setHeaderText(null);
+        // Started with the monitor command J, as one would on the Z1013
+        if (alert.showAndWait().orElse(close) == start) {
+            this.computer.keyboard().type(String.format("J %04X\r", program.run()));
+        }
+    }
+
+    private void saveProgram() {
+        final var start = new TextField("0100");
+        final var end = new TextField();
+        final var run = new TextField("0100");
+        final var name = new TextField();
+        final var type = new TextField("C");
+        type.setPrefColumnCount(2);
+        final var grid = new GridPane(8, 8);
+        grid.addColumn(0, new Label(text("program.start.address")), new Label(text("program.end.address")),
+                new Label(text("program.run.address")), new Label(text("program.name")),
+                new Label(text("program.type")));
+        grid.addColumn(1, start, end, run, name, type);
+        final var dialog = new Dialog<ButtonType>();
+        dialog.initOwner(this.stage);
+        dialog.setTitle(text("program.save.title"));
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+        final var addresses = new int[] {parseAddress(start.getText()), parseAddress(end.getText()),
+            parseAddress(run.getText())};
+        if (Arrays.stream(addresses).anyMatch(address -> address < 0)) {
+            showError(text("program.invalid"));
+            return;
+        }
+        final var typeText = type.getText().strip();
+        final var program = Program.save(this.computer, addresses[0], addresses[1], addresses[2],
+                typeText.isEmpty() ? ' ' : typeText.charAt(0), name.getText().strip());
+        final var chooser = fileChooser(text("program.save"));
+        chooser.setInitialFileName(program.name().isEmpty() ? "program.z80" : program.name() + ".z80");
+        final var file = chooser.showSaveDialog(this.stage);
+        if (file != null) {
+            writeFile(file.toPath(), program.toBytes(), false);
+        }
+    }
+
+    private void chooseTapeInput() {
+        final var file = fileChooser(text("tape.input")).showOpenDialog(this.stage);
+        if (file != null) {
+            insertTapeInput(file.toPath());
+        }
+    }
+
+    private void chooseTapeOutput() {
+        final var file = fileChooser(text("tape.output")).showSaveDialog(this.stage);
+        // A new tape: the file starts empty, each S appends to it
+        if (file != null && writeFile(file.toPath(), new byte[0], false)) {
+            insertTapeOutput(file.toPath());
+        }
+    }
+
+    private void insertTapeInput(final Path file) {
+        final var bytes = file == null ? null : readFile(file);
+        this.tapeInput = bytes == null ? null : file;
+        this.computer.tape().setInput(bytes);
+        updateTapeState();
+    }
+
+    private void insertTapeOutput(final Path file) {
+        this.tapeOutput = file;
+        this.computer.tape().setOutput(file == null ? null : bytes -> {
+            if (!writeFile(file, bytes, true)) {
+                insertTapeOutput(null);
+            }
+        });
+        updateTapeState();
+    }
+
+    private void updateTapeState() {
+        final var none = text("tape.none");
+        this.tapeState.setText(String.format(text("tape.state"),
+                this.tapeInput == null ? none : this.tapeInput.getFileName(),
+                this.tapeOutput == null ? none : this.tapeOutput.getFileName()));
+    }
+
+    private FileChooser fileChooser(final String title) {
+        final var chooser = new FileChooser();
+        chooser.setTitle(title);
+        chooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter(text("program.files"), "*.z80"),
+                new FileChooser.ExtensionFilter(text("program.rawFiles"), "*.bin"),
+                new FileChooser.ExtensionFilter(text("program.allFiles"), "*.*"));
+        if (this.directory != null && Files.isDirectory(this.directory)) {
+            chooser.setInitialDirectory(this.directory.toFile());
+        }
+        return chooser;
+    }
+
+    private byte[] readFile(final Path file) {
+        try {
+            final var bytes = Files.readAllBytes(file);
+            this.directory = file.toAbsolutePath().getParent();
+            return bytes;
+        } catch (final IOException e) {
+            showError(String.format(text("error.read"), file, e.getMessage()));
+            return null;
+        }
+    }
+
+    private boolean writeFile(final Path file, final byte[] bytes, final boolean append) {
+        try {
+            if (append) {
+                Files.write(file, bytes, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } else {
+                Files.write(file, bytes);
+            }
+            this.directory = file.toAbsolutePath().getParent();
+            return true;
+        } catch (final IOException e) {
+            showError(String.format(text("error.write"), file, e.getMessage()));
+            return false;
+        }
+    }
+
+    private void showError(final String message) {
+        final var alert = new Alert(Alert.AlertType.ERROR, message);
+        alert.initOwner(this.stage);
+        alert.setTitle(text("error.title"));
+        alert.setHeaderText(null);
+        alert.show();
+    }
+
+    // A hex address from 0000 to FFFF, or -1
+    private static int parseAddress(final String text) {
+        try {
+            final var address = Integer.parseInt(text.strip(), 16);
+            return address <= 0xFFFF ? address : -1;
+        } catch (final NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private String text(final String key) {
+        return this.messages.getString(key);
     }
 
     // Keys without a printable character: Enter, the arrows, Ctrl+R (reset) and Ctrl+letter

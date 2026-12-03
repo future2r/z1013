@@ -56,6 +56,26 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 Render the Z1013 screen after one second of running the monitor as PNG:
 `./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`.
 
+## Programs and tape
+
+- **Load program …** reads a `.z80` file in the Headersave format, the usual format of Z1013
+  software archives (32-byte header with start, end and run address, type and name), or a plain
+  memory image after asking for its address. The bytes go straight into memory; **Start** runs
+  the program with the monitor command `J`.
+- **Save program …** writes a memory area as a `.z80` file.
+- **Tape** chooses files for the monitor commands `L` and `S`. With a file chosen, the emulator
+  copies the bytes at once instead of running the cassette routines: `L` reads the file from its
+  beginning (skipping a Headersave header) and each further `L` continues where the last one
+  stopped; `S` writes into a new or emptied file and each further `S` appends to it, in blocks
+  of 32 bytes as on tape. Programs that save and load through the monitor, such as the 3K BASIC
+  with `CSAVE` and `CLOAD`, use these files too. Programs with their own tape routines need
+  the real cassette signal, which is not emulated yet.
+
+BASIC programs from the archive (type `b`) are memory images of the 3K BASIC's work area. Load
+the interpreter (`Z1013 BASIC 3K`, start `J 100` once to initialise it), go back to the
+monitor with reset, load the BASIC program, then restart the interpreter with `J 103`, which
+keeps the program.
+
 ## ROMs
 
 `src/main/resources/name/ulbricht/z1013` contains the two ROMs of the original:
