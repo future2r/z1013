@@ -9,6 +9,7 @@ import java.util.prefs.Preferences;
 /// @param ramSize the amount of RAM, effective after a reset
 /// @param clockRate the clock rate
 /// @param keyboardMode how the PC keyboard drives the Z1013 keyboard
+/// @param typingSpeed how fast translated characters are typed
 /// @param keyboardVisible whether the on-screen keyboard is shown
 /// @param sidebarVisible whether the sidebar is shown
 /// @param phosphor the colour of the characters
@@ -16,14 +17,14 @@ import java.util.prefs.Preferences;
 /// @param glow whether the characters glow
 /// @param sound whether the sound is on
 /// @param volume the volume, 0 to 100
-record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode, boolean keyboardVisible,
-        boolean sidebarVisible, Phosphor phosphor, Scaling scaling, boolean glow,
+record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode, TypingSpeed typingSpeed,
+        boolean keyboardVisible, boolean sidebarVisible, Phosphor phosphor, Scaling scaling, boolean glow,
         boolean sound, int volume) {
 
-    /// The defaults: 16 KB, 2 MHz, translated characters, keyboard and sidebar shown, green, smooth
-    /// scaling, no glow, sound on at half volume.
+    /// The defaults: 16 KB, 2 MHz, translated characters typed at normal speed, keyboard and sidebar
+    /// shown, green, smooth scaling, no glow, sound on at half volume.
     static final Settings DEFAULTS = new Settings(RamSize.SIXTEEN_KB, ClockRate.TWO_MHZ, KeyboardMode.TRANSLATE,
-            true, true, Phosphor.GREEN, Scaling.SMOOTH, false, true, 50);
+            TypingSpeed.NORMAL, true, true, Phosphor.GREEN, Scaling.SMOOTH, false, true, 50);
 
     /// The loudest volume.
     static final int MAX_VOLUME = 100;
@@ -31,6 +32,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     private static final String RAM_SIZE = "ramSize";
     private static final String CLOCK_RATE = "clockRate";
     private static final String KEYBOARD_MODE = "keyboardMode";
+    private static final String TYPING_SPEED = "typingSpeed";
     private static final String KEYBOARD_VISIBLE = "keyboardVisible";
     private static final String SIDEBAR_VISIBLE = "sidebarVisible";
     private static final String PHOSPHOR = "phosphor";
@@ -47,6 +49,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         return new Settings(read(node, RAM_SIZE, DEFAULTS.ramSize),
                 read(node, CLOCK_RATE, DEFAULTS.clockRate),
                 read(node, KEYBOARD_MODE, DEFAULTS.keyboardMode),
+                read(node, TYPING_SPEED, DEFAULTS.typingSpeed),
                 node.getBoolean(KEYBOARD_VISIBLE, DEFAULTS.keyboardVisible),
                 node.getBoolean(SIDEBAR_VISIBLE, DEFAULTS.sidebarVisible),
                 read(node, PHOSPHOR, DEFAULTS.phosphor),
@@ -63,6 +66,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         node.put(RAM_SIZE, this.ramSize.name());
         node.put(CLOCK_RATE, this.clockRate.name());
         node.put(KEYBOARD_MODE, this.keyboardMode.name());
+        node.put(TYPING_SPEED, this.typingSpeed.name());
         node.putBoolean(KEYBOARD_VISIBLE, this.keyboardVisible);
         node.putBoolean(SIDEBAR_VISIBLE, this.sidebarVisible);
         node.put(PHOSPHOR, this.phosphor.name());
@@ -82,8 +86,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param rate the clock rate
     /// @return the changed settings
     Settings withClockRate(final ClockRate rate) {
-        return new Settings(this.ramSize, rate, this.keyboardMode, this.keyboardVisible, this.sidebarVisible,
-                this.phosphor, this.scaling, this.glow, this.sound, this.volume);
+        return new Settings(this.ramSize, rate, this.keyboardMode, this.typingSpeed, this.keyboardVisible,
+                this.sidebarVisible, this.phosphor, this.scaling, this.glow, this.sound, this.volume);
     }
 
     /// Returns these settings with the on-screen keyboard shown or hidden.
@@ -91,8 +95,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param visible whether the keyboard is shown
     /// @return the changed settings
     Settings withKeyboardVisible(final boolean visible) {
-        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, visible, this.sidebarVisible,
-                this.phosphor, this.scaling, this.glow, this.sound, this.volume);
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed, visible,
+                this.sidebarVisible, this.phosphor, this.scaling, this.glow, this.sound, this.volume);
     }
 
     /// Returns these settings with the sidebar shown or hidden.
@@ -100,8 +104,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param visible whether the sidebar is shown
     /// @return the changed settings
     Settings withSidebarVisible(final boolean visible) {
-        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.keyboardVisible, visible,
-                this.phosphor, this.scaling, this.glow, this.sound, this.volume);
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed,
+                this.keyboardVisible, visible, this.phosphor, this.scaling, this.glow, this.sound, this.volume);
     }
 
     private static <E extends Enum<E>> E read(final Preferences node, final String key, final E fallback) {

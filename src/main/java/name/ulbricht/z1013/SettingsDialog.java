@@ -31,6 +31,7 @@ final class SettingsDialog extends Dialog<Settings> {
     private final ToggleGroup ramSize = new ToggleGroup();
     private final ToggleGroup clockRate = new ToggleGroup();
     private final ToggleGroup keyboardMode = new ToggleGroup();
+    private final ToggleGroup typingSpeed = new ToggleGroup();
     private final ToggleGroup phosphor = new ToggleGroup();
     private final ToggleGroup scaling = new ToggleGroup();
     private final CheckBox keyboardVisible;
@@ -56,8 +57,10 @@ final class SettingsDialog extends Dialog<Settings> {
         row(grid, "settings.memory", choices(this.ramSize, RamSize.values(), size -> size.kilobytes() + " KB"));
         row(grid, "settings.clock", choices(this.clockRate, ClockRate.values(),
                 rate -> text(rate == ClockRate.UNLIMITED ? "settings.unlimited" : "clock." + rate.name())));
+        final var typing = new HBox(GROUP_GAP, new Label(text("settings.typing")), choices(this.typingSpeed,
+                TypingSpeed.values(), speed -> text("settings.typing." + speed.name())));
         final var keyboard = new VBox(GAP, choices(this.keyboardMode, KeyboardMode.values(),
-                mode -> text("settings.keyboard." + mode.name())), this.keyboardVisible);
+                mode -> text("settings.keyboard." + mode.name())), typing, this.keyboardVisible);
         row(grid, "settings.keyboard", keyboard);
         row(grid, "settings.image", new VBox(GAP,
                 choices(this.phosphor, Phosphor.values(), colour -> text("settings.phosphor." + colour.name())),
@@ -86,6 +89,7 @@ final class SettingsDialog extends Dialog<Settings> {
         select(this.ramSize, settings.ramSize());
         select(this.clockRate, settings.clockRate());
         select(this.keyboardMode, settings.keyboardMode());
+        select(this.typingSpeed, settings.typingSpeed());
         select(this.phosphor, settings.phosphor());
         select(this.scaling, settings.scaling());
         this.keyboardVisible.setSelected(settings.keyboardVisible());
@@ -96,7 +100,8 @@ final class SettingsDialog extends Dialog<Settings> {
 
     private Settings chosen(final Settings current) {
         return new Settings(selected(this.ramSize, RamSize.class), selected(this.clockRate, ClockRate.class),
-                selected(this.keyboardMode, KeyboardMode.class), this.keyboardVisible.isSelected(),
+                selected(this.keyboardMode, KeyboardMode.class), selected(this.typingSpeed, TypingSpeed.class),
+                this.keyboardVisible.isSelected(),
                 current.sidebarVisible(), selected(this.phosphor, Phosphor.class),
                 selected(this.scaling, Scaling.class), this.glow.isSelected(), this.sound.isSelected(),
                 (int) Math.round(this.volume.getValue()));

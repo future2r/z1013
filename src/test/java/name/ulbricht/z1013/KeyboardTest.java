@@ -127,6 +127,24 @@ final class KeyboardTest {
     }
 
     @Test
+    void slowTypingHoldsAndRestsLonger() {
+        this.keyboard.setSpeed(TypingSpeed.SLOW);
+        this.keyboard.type("A");
+        this.keyboard.tick(1);
+        this.keyboard.selectColumn(1);
+        assertEquals(0x0E, this.keyboard.rows());
+        // Held for 80 ms, then 120 ms without a key at 2 MHz
+        this.keyboard.tick(159_998);
+        assertEquals(0x0E, this.keyboard.rows());
+        this.keyboard.tick(1);
+        assertEquals(NO_KEY, this.keyboard.rows());
+        this.keyboard.tick(239_999);
+        assertTrue(this.keyboard.typing());
+        this.keyboard.tick(1);
+        assertFalse(this.keyboard.typing());
+    }
+
+    @Test
     void namesAndPressedKeys() {
         assertEquals("@", Keyboard.keyName(0));
         assertEquals("W", Keyboard.keyName(23));

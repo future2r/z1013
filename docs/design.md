@@ -122,6 +122,8 @@ The dialog has these groups:
 - **Clock:** 1, 2, 4 MHz or unlimited, default 2 MHz.
 - **Keyboard input:**
   - translate characters (recommended) or keep key positions
+  - typing speed of translated characters and on-screen keyboard clicks: normal (80 ms a character) or slow
+    (200 ms, for KC-BASIC, which polls the keyboard itself and misses faster keys)
   - a checkbox for the on-screen keyboard
 - **Image:** colour, scaling (integer or smooth), glow.
 - **Sound:** on or off, with a volume control (default on, 50 %). The speaker is port B bit 7 of the PIO, the tape

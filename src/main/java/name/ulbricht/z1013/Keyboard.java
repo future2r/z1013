@@ -27,7 +27,7 @@ import java.util.function.IntUnaryOperator;
 /// of one or two keys, held and then released long enough for the monitor's polling and
 /// debouncing. A shift key goes down first, as a person types: the monitor scans the columns
 /// one after the other and would otherwise see the key without its shift. The timing counts
-/// clock cycles, so it does not depend on the speed of the emulation.
+/// clock cycles, so it does not depend on the speed of the emulation; the [TypingSpeed] sets it.
 ///
 /// The monitor finds the character of a key in a table in RAM, three base codes (rows 0–2) for
 /// each shift key and for no shift key. Programs may rearrange it: the 3K BASIC swaps the
@@ -52,14 +52,11 @@ final class Keyboard {
     /// The character code of DEL, the last code the keyboard produces (S2 with `G`).
     static final char DELETE = 0x7F;
 
-    // Phases of a typed stroke and their lengths at 2 MHz: the shift key alone for 20 ms (longer
-    // than one scan of all columns), then both keys for 40 ms, then nothing for 40 ms
+    // Phases of a typed stroke, their lengths set by the typing speed: the shift key alone (longer
+    // than one scan of all columns), then both keys, then nothing
     private static final int SHIFT = 0;
     private static final int HOLD = 1;
     private static final int RELEASE = 2;
-    private static final int SHIFT_CYCLES = 40_000;
-    private static final int HOLD_CYCLES = 80_000;
-    private static final int RELEASE_CYCLES = 80_000;
     private static final String[] ROW_THREE = {"S1", "S2", "S3", "S4", "←", "SP", "→", "ENT"};
     private static final int ROWS = 4;
     private static final int COLUMNS = 8;
@@ -82,6 +79,7 @@ final class Keyboard {
     private int phase;
     private long remaining;
     private int column;
+    private TypingSpeed speed = TypingSpeed.NORMAL;
 
     /// Creates a keyboard that types with the monitor's normal layout.
     Keyboard() {
@@ -93,6 +91,13 @@ final class Keyboard {
     /// @param memory reads a byte from an address
     Keyboard(final IntUnaryOperator memory) {
         this.memory = memory;
+    }
+
+    /// Sets how fast typed text and struck keys are typed, from the next stroke on.
+    ///
+    /// @param speed the typing speed
+    void setSpeed(final TypingSpeed speed) {
+        this.speed = speed;
     }
 
     /// Holds a key down or releases it, as with the on-screen keyboard or the PC keyboard in
@@ -154,16 +159,16 @@ final class Keyboard {
             final var next = this.strokes.remove();
             this.stroke = next.keys() != null ? next.keys() : keysFor(next.character(), this.memory);
             this.phase = this.stroke.length > 1 ? SHIFT : HOLD;
-            this.remaining = this.phase == SHIFT ? SHIFT_CYCLES : HOLD_CYCLES;
+            this.remaining = this.phase == SHIFT ? this.speed.shiftCycles() : this.speed.holdCycles();
         }
         this.remaining -= cycles;
         if (this.remaining <= 0) {
             if (this.phase == SHIFT) {
                 this.phase = HOLD;
-                this.remaining = HOLD_CYCLES;
+                this.remaining = this.speed.holdCycles();
             } else if (this.phase == HOLD) {
                 this.phase = RELEASE;
-                this.remaining = RELEASE_CYCLES;
+                this.remaining = this.speed.releaseCycles();
             } else {
                 this.stroke = null;
             }

@@ -116,10 +116,22 @@ final class ExamplesTest {
         assertTrue(screenText().contains("MEMORY SIZE?"), screenText());
         type("\r");
         assertTrue(screenText().contains("BYTES FREE"), screenText());
-        // It reads the keyboard itself and misses keys struck in quick succession
-        typeSlowly("10 PRINT 6*7\r");
-        typeSlowly("RUN\r");
-        assertTrue(screenText().contains(" 42"), screenText());
+        // It reads the keyboard itself and waits after a key, so it needs the slow typing speed
+        this.computer.keyboard().setSpeed(TypingSpeed.SLOW);
+        type("10 PRINT \"HALLO\",6*7\r");
+        type("RUN\r");
+        final var screen = screenText();
+        assertTrue(screen.contains(">10 PRINT \"HALLO\",6*7") && screen.contains("HALLO         42"), screen);
+    }
+
+    @Test
+    void kcBasicMissesKeysTypedAtNormalSpeed() throws IOException {
+        this.computer.run(ONE_SECOND);
+        Program.read(Files.readAllBytes(EXAMPLES.resolve("machine-code/KC Basic 10K.z80"))).load(this.computer);
+        type("J 300\r");
+        type("\r");
+        type("10 PRINT \"HALLO\"\r");
+        assertFalse(screenText().contains("10 PRINT \"HALLO\""), screenText());
     }
 
     @Test
@@ -129,7 +141,8 @@ final class ExamplesTest {
         type("J 300\r");
         type("\r");
         // KC-BASIC loads with routines of its own, so the tape is a recording; Enter at the tone
-        typeSlowly("CLOAD \"MOND\"\r");
+        this.computer.keyboard().setSpeed(TypingSpeed.SLOW);
+        type("CLOAD \"MOND\"\r");
         type("\r");
         final var cassette = this.computer.cassette();
         cassette.play(Wave.read(Files.readAllBytes(EXAMPLES.resolve("basic-kc/Mondlandung.wav"))),
@@ -140,7 +153,7 @@ final class ExamplesTest {
         }
         this.computer.run(ONE_SECOND);
         assertTrue(screenText().contains("FILE FOUND"), screenText());
-        typeSlowly("RUN\r");
+        type("RUN\r");
         final var title = screenText();
         assertTrue(title.contains("MONDLANDUNG") && title.contains("ROBOTRON"), title);
         type("\r");
@@ -298,12 +311,6 @@ final class ExamplesTest {
             }
         }
         return changes;
-    }
-
-    private void typeSlowly(final String text) {
-        for (var index = 0; index < text.length(); index++) {
-            type(text.substring(index, index + 1));
-        }
     }
 
     private void type(final String text) {

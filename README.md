@@ -22,7 +22,8 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
   unlimited); the keyboard and the sidebar on and off, and the settings.
 - Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
   or keep key positions, where F1 to F4 are S1 to S4; translated characters follow the monitor's key table, so digits
-  also work where a program changes it, as the 3K BASIC does for `INPUT`), the on-screen keyboard, screen colour
+  also work where a program changes it, as the 3K BASIC does for `INPUT`), the typing speed of translated characters
+  (normal, or slow for KC-BASIC), the on-screen keyboard, screen colour
   (white, green, amber), scaling (whole multiples or any size), glow, and sound on or off with its volume. They are
   kept for the next start.
 - Sound: port B bit 7 of the PIO, the tape output, drives a speaker, as on a Z1013 with an amplifier at the tape
@@ -129,9 +130,10 @@ program …** and run them with **Start**. `basic-3k` holds programs for the 3K 
 writes them: load and start the 3K BASIC first, choose the program under **Tape** for `L`, then
 type `CLOAD` and `RUN`.
 
-KC-BASIC reads the keyboard itself and misses a key struck right after another; type at an even
-pace. It saves and loads with tape routines of its own in the format of the KC 85/1, not through
-the monitor, so `CSAVE` and `CLOAD` work only with WAV files, recorded at the clock rate they are
+KC-BASIC reads the keyboard itself and waits after each key, so it misses a key struck within
+about 160 ms of the one before. Choose the slow typing speed in the settings (5 characters a
+second), or keep key positions, where a Z1013 key is down as long as the PC key. It saves and
+loads with tape routines of its own in the format of the KC 85/1, not through the monitor, so `CSAVE` and `CLOAD` work only with WAV files, recorded at the clock rate they are
 played at; a Headersave or other tape file chosen for `S` stays empty. It cannot load programs of
 the 3K BASIC: they are saved in the monitor's format, and the two BASICs store programs
 differently. `basic-kc` holds such recordings: start KC-BASIC, type `CLOAD "MOND"` and Enter,
