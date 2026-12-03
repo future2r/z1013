@@ -120,6 +120,7 @@ folder of the file last loaded or saved, also after a restart. In the package it
 | `basic-3k/23 Streichhölzer.z80` | 23 matches: each takes 1, 2 or 3, whoever takes the last one loses |
 | `basic-3k/Squares.z80` | Squares 0 to 20, saved with `CSAVE` from the 3K BASIC |
 | `basic-kc/Mondlandung.wav` | Moon landing for KC-BASIC, the tape signal for 2 MHz, saved as `MOND` (program cassette M 0111); `RUN`, then Enter, `J` explains the game |
+| `basic-kc/Squares.wav` | Squares 0 to 20 for KC-BASIC, the tape signal for 2 MHz, saved as `SQUARES` with `CSAVE` from KC-BASIC; `RUN` |
 
 The programs marked "manual part II B" are printed in part II B of the Robotron manual for the
 Z1013; the BASIC programs in `basic-3k`, apart from Squares, are on the Robotron program cassette
@@ -136,10 +137,11 @@ second), or keep key positions, where a Z1013 key is down as long as the PC key.
 loads with tape routines of its own in the format of the KC 85/1, not through the monitor, so `CSAVE` and `CLOAD` work only with WAV files, recorded at the clock rate they are
 played at; a Headersave or other tape file chosen for `S` stays empty. It cannot load programs of
 the 3K BASIC: they are saved in the monitor's format, and the two BASICs store programs
-differently. `basic-kc` holds such recordings: start KC-BASIC, type `CLOAD "MOND"` and Enter,
-press Enter again (on the original, when the tone sounds), then choose the WAV file under
-**Tape** for `L`; it plays for about 45 seconds until `OK`. `CLOAD` appends to the program in
-memory, so type `NEW` before loading another one.
+differently. `basic-kc` holds such recordings: start KC-BASIC, type `CLOAD` with the name from
+the table, such as `CLOAD "MOND"`, and Enter, press Enter again (on the original, when the tone
+sounds), then choose the WAV file under **Tape** for `L`; it plays until `OK` (Mondlandung for
+about 45 seconds, Squares for about 10). `CLOAD` appends to the program in memory, so type `NEW`
+before loading another one.
 
 Mondlandung was restored from a damaged copy whose last block was missing: the last line
 (`GOTO 1280`, numbered 1520 here) comes from another copy of the program, the end mark from what

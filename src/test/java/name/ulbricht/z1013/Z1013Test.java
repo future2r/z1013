@@ -1,5 +1,7 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Computers.ONE_SECOND;
+import static name.ulbricht.z1013.Computers.type;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,22 +11,10 @@ import org.junit.jupiter.api.Test;
 
 final class Z1013Test {
 
-    private static final long ONE_SECOND = 2_000_000;
-
     private final Z1013 computer = new Z1013(RamSize.SIXTEEN_KB);
 
     private String screenText() {
-        final var videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
-        this.computer.copyVideoRam(videoRam);
-        final var text = new StringBuilder();
-        for (var row = 0; row < Display.CHARACTERS; row++) {
-            for (var column = 0; column < Display.CHARACTERS; column++) {
-                final var code = videoRam[row * Display.CHARACTERS + column] & 0xFF;
-                text.append(code >= 0x20 && code < 0x7F ? (char) code : '.');
-            }
-            text.append('\n');
-        }
-        return text.toString();
+        return Computers.screenText(this.computer);
     }
 
     @Test
@@ -37,10 +27,7 @@ final class Z1013Test {
 
     // Types a monitor command and gives the monitor time to run it
     private void command(final Z1013 target, final String command) {
-        target.keyboard().type(command + "\r");
-        while (target.keyboard().typing()) {
-            target.run(ONE_SECOND / 10);
-        }
+        type(target, command + "\r");
         target.run(ONE_SECOND / 2);
     }
 
@@ -114,10 +101,7 @@ final class Z1013Test {
     @Test
     void withoutFilesTheOriginalRoutinesRun() {
         this.computer.run(ONE_SECOND);
-        this.computer.keyboard().type("S 1000 1000\r");
-        while (this.computer.keyboard().typing()) {
-            this.computer.run(ONE_SECOND / 10);
-        }
+        type(this.computer, "S 1000 1000\r");
         this.computer.run(ONE_SECOND / 10);
         // the monitor is still busy with the leader tone, inside CSAVE
         final var pc = this.computer.cpu().pc();

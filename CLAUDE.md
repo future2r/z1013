@@ -1,7 +1,7 @@
 # Z1013
 
-Emulator of the Robotron Z1013 home computer with Java 27 and JavaFX 27. Planned user interface,
-build and ROMs: `README.md`.
+Emulator of the Robotron Z1013 home computer with Java 27 and JavaFX 27. User interface, build,
+examples and ROMs: `README.md`.
 
 ## Build
 
@@ -116,7 +116,7 @@ build and ROMs: `README.md`.
   each frame without blocking, drops what does not fit and removes the constant level with a
   high-pass. Silent while paused and with the unlimited clock.
 - `Settings` is a record (RAM size, `ClockRate`, `KeyboardMode`, `TypingSpeed`, keyboard and sidebar shown,
-  `Phosphor`, `Scaling`, glow) stored in the preferences node `name/ulbricht/z1013/settings`;
+  `Phosphor`, `Scaling`, glow, sound and volume) stored in the preferences node `name/ulbricht/z1013/settings`;
   unknown values fall back to the defaults. `SettingsDialog` edits it, the toolbar changes the
   clock rate and the switches; every change is applied (`Z1013App.apply`) and saved at once.
   Tests use `InMemoryPreferencesFactory` (src/test), set via `test.jvm.options`. With key

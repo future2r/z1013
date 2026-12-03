@@ -235,10 +235,6 @@ final class Cpu {
         return this.iy;
     }
 
-    void setIy(final int value) {
-        this.iy = value & 0xFFFF;
-    }
-
     int af2() {
         return this.af2;
     }
@@ -261,10 +257,6 @@ final class Cpu {
 
     int r() {
         return this.r;
-    }
-
-    int memptr() {
-        return this.memptr;
     }
 
     int interruptMode() {

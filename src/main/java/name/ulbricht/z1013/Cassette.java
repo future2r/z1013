@@ -94,13 +94,6 @@ final class Cassette {
         this.unsaved = false;
     }
 
-    /// Returns whether a recording runs.
-    ///
-    /// @return `true` while recording
-    boolean recording() {
-        return this.recorded != null;
-    }
-
     /// Takes a change of the tape output.
     ///
     /// @param cycle the clock cycle of the change

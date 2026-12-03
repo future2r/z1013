@@ -1,5 +1,7 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Computers.ONE_SECOND;
+import static name.ulbricht.z1013.Computers.type;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
@@ -13,10 +15,7 @@ import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.image.PixelFormat;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 
 import org.junit.jupiter.api.Test;
@@ -28,7 +27,6 @@ import org.junit.jupiter.api.Test;
 /// `-Dshots=<directory>`. Without the properties the tests are skipped.
 final class ScreenshotTest {
 
-    private static final long ONE_SECOND = 2_000_000;
     private static final String WINDOW_COMMAND = "D F000 F07F\r";
     private static final double WINDOW_WIDTH = 1480;
     private static final double WINDOW_HEIGHT = 1100;
@@ -46,42 +44,27 @@ final class ScreenshotTest {
         final var file = System.getProperty("screenshot");
         assumeTrue(file != null && !file.isBlank(), "no -Dscreenshot=<file>");
         startPlatform();
-        final var computer = new Z1013(RamSize.SIXTEEN_KB);
-        computer.run(ONE_SECOND);
-        computer.keyboard().type(WINDOW_COMMAND);
-        while (computer.keyboard().typing()) {
-            computer.run(ONE_SECOND / 10);
-        }
-        computer.run(ONE_SECOND);
+        // The default settings, whatever other tests stored
+        InMemoryPreferencesFactory.reset();
         // In English like the README
         final var locale = Locale.getDefault();
         Locale.setDefault(Locale.ROOT);
-        final var messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
         final var done = new CompletableFuture<Void>();
         Platform.runLater(() -> {
             try {
-                // Put together as in the application, in the light theme
-                final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
-                surface.screen().show(screen(computer));
-                final var state = new StatePanel(computer, messages);
-                state.update(2_000_000, 60);
-                final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
-                final var tabs = new TabPane(new Tab(messages.getString("sidebar.state"), state.node()),
-                        new Tab(messages.getString("sidebar.commands"), commands.node()),
-                        new Tab(messages.getString("sidebar.memory"), new MemoryPanel(computer, messages).node()));
-                tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-                tabs.getStyleClass().add("sidebar");
-                final var status = new StatusBar(computer, surface.screen(), messages);
-                final var root = new BorderPane(surface);
-                root.setTop(new Z1013App().toolBar());
-                root.setRight(tabs);
-                root.setBottom(status.node());
+                // The window of the application with the default settings, in the light theme
+                final var app = new Z1013App();
+                final var computer = app.computer();
+                computer.run(ONE_SECOND);
+                type(computer, WINDOW_COMMAND);
+                computer.run(ONE_SECOND);
+                final var root = app.root();
                 final var scene = new Scene(root, WINDOW_WIDTH, WINDOW_HEIGHT);
                 scene.getStylesheets().add(ScreenshotTest.class.getResource("z1013.css").toExternalForm());
                 root.applyCss();
                 root.layout();
-                // After the layout, so that the screen has its size
-                status.update(1_998_000, 60, false);
+                // After the layout, so that the status bar knows the size of the screen
+                app.refresh(1_998_000, 60);
                 root.applyCss();
                 root.layout();
                 writeSnapshot(scene, Path.of(file));
@@ -97,12 +80,11 @@ final class ScreenshotTest {
         }
     }
 
-
-    private static int[] screen(final Z1013 computer) {
+    private static int[] screen(final Z1013 computer, final Phosphor phosphor) {
         final var videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
         computer.copyVideoRam(videoRam);
         final var pixels = new int[Display.SIZE * Display.SIZE];
-        new Display(Rom.charset()).render(videoRam, pixels, Phosphor.GREEN);
+        new Display(Rom.charset()).render(videoRam, pixels, phosphor);
         return pixels;
     }
 
@@ -127,7 +109,7 @@ final class ScreenshotTest {
                 "3E2A1".chars().forEach(c -> memory.editor().type((char) c));
                 memory.update();
                 final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
-                surface.screen().show(screen(computer));
+                surface.screen().show(screen(computer, Phosphor.GREEN));
                 final var status = new StatusBar(computer, surface.screen(), messages);
                 final var toolBar = new Z1013App().toolBar();
                 for (final var dark : new boolean[] {false, true}) {
@@ -158,16 +140,12 @@ final class ScreenshotTest {
                 snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
                         WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
                 // Amber, whole multiples only, glowing
-                final var amber = new int[Display.SIZE * Display.SIZE];
-                final var videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
-                computer.copyVideoRam(videoRam);
-                new Display(Rom.charset()).render(videoRam, amber, Phosphor.AMBER);
-                surface.screen().show(amber);
+                surface.screen().show(screen(computer, Phosphor.AMBER));
                 surface.screen().setScaling(Scaling.INTEGER);
                 surface.screen().setGlow(true);
                 snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                         Path.of(directory, "surface-amber.png"));
-                surface.screen().show(screen(computer));
+                surface.screen().show(screen(computer, Phosphor.GREEN));
                 surface.screen().setScaling(Scaling.SMOOTH);
                 surface.screen().setGlow(false);
                 // The S1 layer selected and a key held down

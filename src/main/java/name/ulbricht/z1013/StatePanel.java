@@ -1,5 +1,8 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Nodes.mono;
+import static name.ulbricht.z1013.Nodes.setClass;
+
 import java.util.ResourceBundle;
 import java.util.stream.Collectors;
 
@@ -249,20 +252,6 @@ final class StatePanel {
         final var label = new Label(text(key));
         label.getStyleClass().add("secondary");
         return label;
-    }
-
-    private static Label mono(final String styleClass) {
-        final var label = new Label();
-        label.getStyleClass().addAll("mono", styleClass);
-        return label;
-    }
-
-    private static void setClass(final Node node, final String styleClass, final boolean on) {
-        if (on && !node.getStyleClass().contains(styleClass)) {
-            node.getStyleClass().add(styleClass);
-        } else if (!on) {
-            node.getStyleClass().remove(styleClass);
-        }
     }
 
     private String text(final String key) {

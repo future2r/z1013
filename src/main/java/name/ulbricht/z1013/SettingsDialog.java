@@ -59,8 +59,10 @@ final class SettingsDialog extends Dialog<Settings> {
                 rate -> text(rate == ClockRate.UNLIMITED ? "settings.unlimited" : "clock." + rate.name())));
         final var typing = new HBox(GROUP_GAP, new Label(text("settings.typing")), choices(this.typingSpeed,
                 TypingSpeed.values(), speed -> text("settings.typing." + speed.name())));
-        final var keyboard = new VBox(GAP, choices(this.keyboardMode, KeyboardMode.values(),
-                mode -> text("settings.keyboard." + mode.name())), typing, this.keyboardVisible);
+        // The keyboard modes are long texts and go one under the other
+        final var modes = new VBox(GAP, buttons(this.keyboardMode, KeyboardMode.values(),
+                mode -> text("settings.keyboard." + mode.name())));
+        final var keyboard = new VBox(GAP, modes, typing, this.keyboardVisible);
         row(grid, "settings.keyboard", keyboard);
         row(grid, "settings.image", new VBox(GAP,
                 choices(this.phosphor, Phosphor.values(), colour -> text("settings.phosphor." + colour.name())),
@@ -114,8 +116,13 @@ final class SettingsDialog extends Dialog<Settings> {
         grid.addRow(grid.getRowCount(), label, content);
     }
 
-    // Keyboard modes are long texts and go one under the other; the other choices stand side by side
+    // Choices side by side
     private static <E extends Enum<E>> Node choices(final ToggleGroup group, final E[] values,
+            final Function<E, String> label) {
+        return new HBox(GROUP_GAP, buttons(group, values, label));
+    }
+
+    private static <E extends Enum<E>> RadioButton[] buttons(final ToggleGroup group, final E[] values,
             final Function<E, String> label) {
         final var buttons = new RadioButton[values.length];
         for (var index = 0; index < values.length; index++) {
@@ -123,7 +130,7 @@ final class SettingsDialog extends Dialog<Settings> {
             buttons[index].setUserData(values[index]);
             buttons[index].setToggleGroup(group);
         }
-        return values[0] instanceof KeyboardMode ? new VBox(GAP, buttons) : new HBox(GROUP_GAP, buttons);
+        return buttons;
     }
 
     private static void select(final ToggleGroup group, final Object value) {

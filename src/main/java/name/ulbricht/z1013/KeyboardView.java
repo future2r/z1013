@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.ResourceBundle;
 
 import javafx.css.PseudoClass;
-import javafx.scene.input.KeyCode;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
 
 /// The original foil keyboard on the screen: four rows of eight keys.
@@ -76,13 +76,6 @@ final class KeyboardView extends Region {
                 key.pseudoClassStateChanged(DOWN, pressed.contains(key.number));
             }
         }
-    }
-
-    /// Returns the selected layer.
-    ///
-    /// @return the shift key S1 to S4, or -1 for the normal layer
-    int layer() {
-        return this.layer;
     }
 
     /// Clicks a key: S1 to S4 select or leave a layer, the other keys are struck.

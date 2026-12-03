@@ -108,19 +108,7 @@ public final class Z1013App extends Application {
     public void start(final Stage stage) {
         this.stage = stage;
         this.sound = SoundOutput.open();
-        final var commands = new CommandsPanel(this.messages, text -> this.computer.keyboard().type(text),
-                this.surface::requestFocus);
-        final var tabs = new TabPane(new Tab(text("sidebar.state"), this.statePanel.node()),
-                new Tab(text("sidebar.commands"), commands.node()), new Tab(text("sidebar.memory"),
-                this.memoryPanel.node()));
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.getStyleClass().add("sidebar");
-        tabs.visibleProperty().bind(this.sidebarToggle.selectedProperty());
-        tabs.managedProperty().bind(this.sidebarToggle.selectedProperty());
-        final var root = new BorderPane(this.surface);
-        root.setTop(toolBar());
-        root.setRight(tabs);
-        root.setBottom(this.statusBar.node());
+        final var root = root();
         // Light or dark, following the system
         final var scheme = Platform.getPreferences().colorSchemeProperty();
         scheme.addListener((_, _, _) -> applyTheme(root));
@@ -142,7 +130,6 @@ public final class Z1013App extends Application {
                 this.computer.keyboard().release();
             }
         });
-        apply(this.settings);
         stage.setScene(scene);
         stage.show();
 
@@ -152,6 +139,46 @@ public final class Z1013App extends Application {
                 frame(now);
             }
         }.start();
+    }
+
+    /// Builds the content of the window with the settings applied: the toolbar, the work surface, the
+    /// sidebar and the status bar. The theme is left to the caller.
+    ///
+    /// @return the root of the scene
+    BorderPane root() {
+        final var commands = new CommandsPanel(this.messages, text -> this.computer.keyboard().type(text),
+                this.surface::requestFocus);
+        final var tabs = new TabPane(new Tab(text("sidebar.state"), this.statePanel.node()),
+                new Tab(text("sidebar.commands"), commands.node()), new Tab(text("sidebar.memory"),
+                this.memoryPanel.node()));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.getStyleClass().add("sidebar");
+        tabs.visibleProperty().bind(this.sidebarToggle.selectedProperty());
+        tabs.managedProperty().bind(this.sidebarToggle.selectedProperty());
+        final var root = new BorderPane(this.surface);
+        root.setTop(toolBar());
+        root.setRight(tabs);
+        root.setBottom(this.statusBar.node());
+        apply(this.settings);
+        return root;
+    }
+
+    /// Returns the computer.
+    ///
+    /// @return the Z1013 the window runs
+    Z1013 computer() {
+        return this.computer;
+    }
+
+    /// Shows the screen and, with the given measurements, the state, as each frame does.
+    ///
+    /// @param measuredHz the clock rate measured over the last second
+    /// @param measuredFrames the frames shown over the last second
+    void refresh(final double measuredHz, final double measuredFrames) {
+        this.clockHz = measuredHz;
+        this.framesPerSecond = measuredFrames;
+        showScreen();
+        showState();
     }
 
     /// Builds the toolbar: run control, programs and screenshot, tape, clock rate and the view.
@@ -561,7 +588,7 @@ public final class Z1013App extends Application {
     private void keyPressed(final KeyEvent event) {
         final var keyboard = this.computer.keyboard();
         final var code = event.getCode();
-        if (event.isShortcutDown() && code == KeyCode.R) {
+        if (event.isControlDown() && code == KeyCode.R) {
             reset();
         } else if (code == KeyCode.F5) {
             pause(!this.pauseToggle.isSelected());

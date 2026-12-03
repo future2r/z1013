@@ -1,5 +1,6 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Computers.ONE_SECOND;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,7 +20,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 final class ExamplesTest {
 
     private static final Path EXAMPLES = Path.of("examples");
-    private static final long ONE_SECOND = 2_000_000;
     // The key K: second row, fourth column
     private static final int K = 11;
 
@@ -136,16 +136,35 @@ final class ExamplesTest {
 
     @Test
     void mondlandungLoadsFromTapeIntoKcBasicAndRuns() throws IOException {
+        loadIntoKcBasic("MOND", "Mondlandung.wav");
+        type("RUN\r");
+        final var title = screenText();
+        assertTrue(title.contains("MONDLANDUNG") && title.contains("ROBOTRON"), title);
+        type("\r");
+        assertTrue(screenText().contains("Wuenschen Sie Instruktionen?"), screenText());
+    }
+
+    @Test
+    void squaresLoadsFromTapeIntoKcBasicAndRuns() throws IOException {
+        loadIntoKcBasic("SQUARES", "Squares.wav");
+        type("RUN\r");
+        final var screen = screenText();
+        // The last squares: 19 * 19 and 20 * 20
+        assertTrue(screen.contains(" 19           361") && screen.contains(" 20           400"), screen);
+    }
+
+    // Starts KC-BASIC and loads a recording from basic-kc with CLOAD "name", as the README describes
+    private void loadIntoKcBasic(final String name, final String file) throws IOException {
         this.computer.run(ONE_SECOND);
         Program.read(Files.readAllBytes(EXAMPLES.resolve("machine-code/KC Basic 10K.z80"))).load(this.computer);
         type("J 300\r");
         type("\r");
         // KC-BASIC loads with routines of its own, so the tape is a recording; Enter at the tone
         this.computer.keyboard().setSpeed(TypingSpeed.SLOW);
-        type("CLOAD \"MOND\"\r");
+        type("CLOAD \"" + name + "\"\r");
         type("\r");
         final var cassette = this.computer.cassette();
-        cassette.play(Wave.read(Files.readAllBytes(EXAMPLES.resolve("basic-kc/Mondlandung.wav"))),
+        cassette.play(Wave.read(Files.readAllBytes(EXAMPLES.resolve("basic-kc").resolve(file))),
                 this.computer.cpu().cycles());
         var seconds = 0;
         while (cassette.progress(this.computer.cpu().cycles()) < 1 && seconds++ < 120) {
@@ -153,11 +172,6 @@ final class ExamplesTest {
         }
         this.computer.run(ONE_SECOND);
         assertTrue(screenText().contains("FILE FOUND"), screenText());
-        type("RUN\r");
-        final var title = screenText();
-        assertTrue(title.contains("MONDLANDUNG") && title.contains("ROBOTRON"), title);
-        type("\r");
-        assertTrue(screenText().contains("Wuenschen Sie Instruktionen?"), screenText());
     }
 
     @Test
@@ -314,24 +328,11 @@ final class ExamplesTest {
     }
 
     private void type(final String text) {
-        this.computer.keyboard().type(text);
-        while (this.computer.keyboard().typing()) {
-            this.computer.run(ONE_SECOND / 10);
-        }
+        Computers.type(this.computer, text);
         this.computer.run(ONE_SECOND);
     }
 
     private String screenText() {
-        final var videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
-        this.computer.copyVideoRam(videoRam);
-        final var text = new StringBuilder();
-        for (var row = 0; row < Display.CHARACTERS; row++) {
-            for (var column = 0; column < Display.CHARACTERS; column++) {
-                final var code = videoRam[row * Display.CHARACTERS + column] & 0xFF;
-                text.append(code >= 0x20 && code < 0x7F ? (char) code : '.');
-            }
-            text.append('\n');
-        }
-        return text.toString();
+        return Computers.screenText(this.computer);
     }
 }

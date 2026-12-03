@@ -1,5 +1,7 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Computers.ONE_SECOND;
+import static name.ulbricht.z1013.Computers.type;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,7 +11,6 @@ import org.junit.jupiter.api.Test;
 
 final class CassetteTest {
 
-    private static final long ONE_SECOND = 2_000_000;
     private static final int START = 0x0100;
     private static final int END = 0x01FF;
     private static final int MAX_SECONDS = 120;
@@ -81,13 +82,6 @@ final class CassetteTest {
         assertFalse(cassette.level(600));
         assertEquals(0.6, cassette.progress(600), 1e-9);
         assertFalse(cassette.level(5000));
-    }
-
-    private static void type(final Z1013 computer, final String text) {
-        computer.keyboard().type(text);
-        while (computer.keyboard().typing()) {
-            computer.run(ONE_SECOND / 10);
-        }
     }
 
     private static byte[] memory(final Z1013 computer) {
