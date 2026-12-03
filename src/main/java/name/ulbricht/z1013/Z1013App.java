@@ -32,9 +32,6 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToolBar;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelFormat;
-import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -42,7 +39,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -66,8 +62,7 @@ public final class Z1013App extends Application {
     private final Display display = new Display(Rom.charset());
     private final byte[] videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
     private final int[] pixels = new int[Display.SIZE * Display.SIZE];
-    private final WritableImage image = new WritableImage(Display.SIZE,
-            Display.SIZE);
+    private final WorkSurface surface = new WorkSurface(this::reset);
     private final Phosphor phosphor = Phosphor.GREEN;
     private final ResourceBundle messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
     private final Label tapeState = new Label();
@@ -93,30 +88,15 @@ public final class Z1013App extends Application {
     @Override
     public void start(final Stage stage) {
         this.stage = stage;
-        final var view = new ImageView(this.image);
-        view.setSmooth(false);
-        final var surface = new StackPane(view);
-        surface.getStyleClass().add("surface");
-        // A click on the screen takes the keyboard focus back from the search field
-        surface.setOnMousePressed(_ -> surface.requestFocus());
-        // Integer scaling: the largest whole multiple of 256 pixels that fits
-        final Runnable rescale = () -> {
-            final var size = Display.SIZE;
-            final var factor = Math.max(1, Math.floor(Math.min(surface.getWidth(), surface.getHeight()) / size));
-            view.setFitWidth(size * factor);
-            view.setFitHeight(size * factor);
-        };
-        surface.widthProperty().addListener((_, _, _) -> rescale.run());
-        surface.heightProperty().addListener((_, _, _) -> rescale.run());
         final var commands = new CommandsPanel(this.messages, text -> this.computer.keyboard().type(text),
-                surface::requestFocus);
+                this.surface::requestFocus);
         final var tabs = new TabPane(new Tab(text("sidebar.state"), this.statePanel.node()),
                 new Tab(text("sidebar.commands"), commands.node()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getStyleClass().add("sidebar");
         tabs.visibleProperty().bind(this.sidebarToggle.selectedProperty());
         tabs.managedProperty().bind(this.sidebarToggle.selectedProperty());
-        final var root = new BorderPane(surface);
+        final var root = new BorderPane(this.surface);
         root.setTop(toolBar());
         root.setRight(tabs);
         // Light or dark, following the system
@@ -377,8 +357,7 @@ public final class Z1013App extends Application {
         final var keyboard = this.computer.keyboard();
         final var code = event.getCode();
         if (event.isShortcutDown() && code == KeyCode.R) {
-            keyboard.clear();
-            this.computer.reset();
+            reset();
         } else if (editing()) {
             return;
         } else if (event.isControlDown() && code.isLetterKey()) {
@@ -426,9 +405,13 @@ public final class Z1013App extends Application {
         measure(now);
         this.computer.copyVideoRam(this.videoRam);
         this.display.render(this.videoRam, this.pixels, this.phosphor);
-        final var size = Display.SIZE;
-        this.image.getPixelWriter().setPixels(0, 0, size, size, PixelFormat.getIntArgbPreInstance(),
-                this.pixels, 0, size);
+        this.surface.screen().show(this.pixels);
+    }
+
+    // The reset key: the typed text is dropped as well
+    private void reset() {
+        this.computer.keyboard().clear();
+        this.computer.reset();
     }
 
     // Clock rate and frame rate over the last second; the State tab shows them ten times a second

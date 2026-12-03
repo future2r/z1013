@@ -23,13 +23,15 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Test;
 
 /// Writes PNGs to look at without opening a window: the Z1013 screen with
-/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the tabs of the sidebar in the light and
-/// the dark theme with `-Dshots=<directory>`. Without the properties the tests are skipped.
+/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface and the tabs of the
+/// sidebar in the light and the dark theme with `-Dshots=<directory>`. Without the properties the
+/// tests are skipped.
 final class ScreenshotTest {
 
     private static final long ONE_SECOND = 2_000_000;
     private static final double SIDEBAR_WIDTH = 420;
     private static final double SIDEBAR_HEIGHT = 1000;
+    private static final double SMALL_SURFACE = 0.6;
 
     @Test
     void monitorScreen() throws IOException {
@@ -38,15 +40,19 @@ final class ScreenshotTest {
 
         final var computer = new Z1013(RamSize.SIXTEEN_KB);
         computer.run(ONE_SECOND);
+        writePng(Path.of(file), screen(computer), Display.SIZE, Display.SIZE);
+    }
+
+    private static int[] screen(final Z1013 computer) {
         final var videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
         computer.copyVideoRam(videoRam);
         final var pixels = new int[Display.SIZE * Display.SIZE];
         new Display(Rom.charset()).render(videoRam, pixels, Phosphor.GREEN);
-        writePng(Path.of(file), pixels, Display.SIZE, Display.SIZE);
+        return pixels;
     }
 
     @Test
-    void sidebar() throws Exception {
+    void userInterface() throws Exception {
         final var directory = System.getProperty("shots");
         assumeTrue(directory != null && !directory.isBlank(), "no -Dshots=<directory>");
         Files.createDirectories(Path.of(directory));
@@ -64,11 +70,19 @@ final class ScreenshotTest {
                 final var state = new StatePanel(computer, messages);
                 state.update(2_000_000, 60);
                 final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
+                final var surface = new WorkSurface(() -> { });
+                surface.screen().show(screen(computer));
                 for (final var dark : new boolean[] {false, true}) {
                     final var theme = dark ? "dark" : "light";
-                    snapshot(state.node(), dark, Path.of(directory, "state-" + theme + ".png"));
-                    snapshot(commands.node(), dark, Path.of(directory, "commands-" + theme + ".png"));
+                    snapshot(state.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
+                            Path.of(directory, "state-" + theme + ".png"));
+                    snapshot(commands.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
+                            Path.of(directory, "commands-" + theme + ".png"));
+                    snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
+                            Path.of(directory, "surface-" + theme + ".png"));
                 }
+                snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
+                        WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
                 done.complete(null);
             } catch (final IOException | RuntimeException e) {
                 done.completeExceptionally(e);
@@ -77,9 +91,10 @@ final class ScreenshotTest {
         done.get(30, TimeUnit.SECONDS);
     }
 
-    private static void snapshot(final Node node, final boolean dark, final Path file) throws IOException {
+    private static void snapshot(final Node node, final boolean dark, final double width, final double height,
+            final Path file) throws IOException {
         final var root = new StackPane(node);
-        final var scene = new Scene(root, SIDEBAR_WIDTH, SIDEBAR_HEIGHT);
+        final var scene = new Scene(root, width, height);
         scene.getStylesheets().add(ScreenshotTest.class.getResource("z1013.css").toExternalForm());
         if (dark) {
             root.getStyleClass().add("dark");
@@ -87,11 +102,12 @@ final class ScreenshotTest {
         root.applyCss();
         root.layout();
         final var image = scene.snapshot(null);
-        final var width = (int) image.getWidth();
-        final var height = (int) image.getHeight();
-        final var pixels = new int[width * height];
-        image.getPixelReader().getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
-        writePng(file, pixels, width, height);
+        final var imageWidth = (int) image.getWidth();
+        final var imageHeight = (int) image.getHeight();
+        final var pixels = new int[imageWidth * imageHeight];
+        image.getPixelReader().getPixels(0, 0, imageWidth, imageHeight, PixelFormat.getIntArgbInstance(), pixels, 0,
+                imageWidth);
+        writePng(file, pixels, imageWidth, imageHeight);
         root.getChildren().clear();
     }
 

@@ -9,6 +9,7 @@
     -z-accent: #1f8f88;
     -z-accent-text: #ffffff;
     -z-current: #dff3f1;
+    -z-surface: #d9dce0;
     -fx-accent: #1f8f88;
     -fx-focus-color: #1f8f88;
 }
@@ -23,6 +24,7 @@
     -z-accent: #3fb8b0;
     -z-accent-text: #0b1716;
     -z-current: #1d3534;
+    -z-surface: #121417;
     -fx-base: #1a1d21;
     -fx-background: #16181b;
     -fx-control-inner-background: #22262b;
@@ -30,8 +32,35 @@
     -fx-focus-color: #3fb8b0;
 }
 
-.surface {
-    -fx-background-color: #121417;
+.work-surface {
+    -fx-background-color: -z-surface;
+}
+
+.bezel {
+    -fx-background-color: #3a3f46, #0b0c0e;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12, 11;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 40, 0, 0, 18);
+}
+
+.reset-key {
+    -fx-background-color: #8f8f8a, #bdbdb7,
+        linear-gradient(from 20% 0% to 80% 100%, #f0443f, #c8201b 60%, #9e1612);
+    -fx-background-insets: 0, 1, 8;
+    -fx-background-radius: 6, 5, 5;
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 18, 0, 0, 8);
+    -fx-cursor: hand;
+}
+
+.reset-key:pressed {
+    -fx-background-color: #8f8f8a, #b0b0aa,
+        linear-gradient(from 20% 0% to 80% 100%, #c8201b, #9e1612 60%, #7e100d);
+}
+
+.reset-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: -z-text;
 }
 
 .sidebar {

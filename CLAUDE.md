@@ -57,8 +57,14 @@ build and ROMs: `README.md`.
   them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
 - Look at the user interface without opening a window: `mvnw test -Dtest=ScreenshotTest
   -Dscreenshot=<file>` writes the Z1013 screen after one second of monitor as PNG;
-  `-Dshots=<directory>` writes the sidebar tabs (`state-light.png`, `state-dark.png`,
-  `commands-light.png`, `commands-dark.png`). Check visible changes to the sidebar with it.
+  `-Dshots=<directory>` writes the work surface (`surface-light.png`, `surface-dark.png`,
+  `surface-small.png` at 60 %) and the sidebar tabs (`state-…`, `commands-…`). Check visible
+  changes with it.
+- Work surface: `WorkSurface` scales a design of 1060 × 976 to the space available; `Board` draws
+  the assembly plan (plan coordinates, 975 × 905) on a canvas, dimmed with a `ColorAdjust`; the
+  screen sits in a bezel over the HF modulator, the reset key at its plan position.
+  `ScreenView` enlarges the 256 × 256 pixels pixel by pixel to the next whole multiple of 256 and
+  then scales down smoothly, so every Z1013 pixel keeps the same size.
 - Sidebar: `StatePanel` (registers, flags, `Disassembler` around PC, memory map, PIO and
   keyboard, performance; refreshed ten times a second while visible) and `CommandsPanel` (monitor
   commands from the messages `command.<letter>`, clicking types the letter). While a text field
