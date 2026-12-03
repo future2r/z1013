@@ -73,6 +73,11 @@ final class Keyboard {
         this.held[key] = down;
     }
 
+    /// Releases the keys held down, as when the window loses the focus; typed text goes on.
+    void release() {
+        Arrays.fill(this.held, false);
+    }
+
     /// Releases all keys and forgets the text not yet typed.
     void clear() {
         Arrays.fill(this.held, false);

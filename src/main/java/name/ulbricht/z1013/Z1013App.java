@@ -7,6 +7,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.prefs.Preferences;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
@@ -31,6 +32,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -50,19 +52,22 @@ public final class Z1013App extends Application {
     private static final double PREFERRED_HEIGHT = 1100;
     // Largest part of the screen the window takes at start
     private static final double SCREEN_SHARE = 0.9;
-    private static final long CLOCK_HZ = 2_000_000;
     // Longest time caught up after a pause of the window (e.g. while it is dragged)
     private static final long MAX_CATCH_UP_NANOS = 100_000_000;
     private static final double NANOS_PER_SECOND = 1e9;
     private static final long STATE_INTERVAL_NANOS = 100_000_000;
+    // Unlimited clock: the computer runs in slices for this long per frame, leaving time to draw
+    private static final long UNLIMITED_NANOS_PER_FRAME = 12_000_000;
+    private static final int UNLIMITED_SLICE = 20_000;
+    private static final Preferences PREFERENCES = Preferences.userRoot().node("name/ulbricht/z1013/settings");
     private static final String STYLESHEET = Objects.requireNonNull(Z1013App.class.getResource("z1013.css"))
             .toExternalForm();
 
-    private final Z1013 computer = new Z1013(RamSize.SIXTEEN_KB);
+    private Settings settings = Settings.load(PREFERENCES);
+    private final Z1013 computer = new Z1013(this.settings.ramSize());
     private final Display display = new Display(Rom.charset());
     private final byte[] videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
     private final int[] pixels = new int[Display.SIZE * Display.SIZE];
-    private final Phosphor phosphor = Phosphor.GREEN;
     private final ResourceBundle messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
     private final WorkSurface surface = new WorkSurface(this::reset, this.computer.keyboard(), this.messages);
     private final Label tapeState = new Label();
@@ -70,6 +75,7 @@ public final class Z1013App extends Application {
     private final StatusBar statusBar = new StatusBar(this.computer, this.surface.screen(), this.messages);
     private final ToggleButton keyboardToggle = new ToggleButton();
     private final ToggleButton sidebarToggle = new ToggleButton();
+    private final ToggleGroup clockGroup = new ToggleGroup();
     private long measureStart = -1;
     private long measuredCycles;
     private int measuredFrames;
@@ -115,6 +121,14 @@ public final class Z1013App extends Application {
         scene.getStylesheets().add(STYLESHEET);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         scene.addEventFilter(KeyEvent.KEY_TYPED, this::keyTyped);
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, this::keyReleased);
+        // Keys held in positional mode would stay down while another window has the focus
+        stage.focusedProperty().addListener((_, _, focused) -> {
+            if (!focused) {
+                this.computer.keyboard().release();
+            }
+        });
+        apply(this.settings);
         stage.setScene(scene);
         stage.show();
 
@@ -145,18 +159,74 @@ public final class Z1013App extends Application {
         });
         final var tape = new MenuButton(text("tape"), null, input, output, new SeparatorMenuItem(), rewind, eject);
         this.keyboardToggle.setText(text("keyboard"));
-        this.keyboardToggle.setSelected(true);
         this.surface.keyboard().visibleProperty().bind(this.keyboardToggle.selectedProperty());
+        this.keyboardToggle.setOnAction(_ ->
+                change(this.settings.withKeyboardVisible(this.keyboardToggle.isSelected())));
         this.sidebarToggle.setText(text("sidebar"));
-        this.sidebarToggle.setSelected(true);
-        for (final var control : new Control[] {load, save, tape, this.keyboardToggle, this.sidebarToggle}) {
+        this.sidebarToggle.setOnAction(_ ->
+                change(this.settings.withSidebarVisible(this.sidebarToggle.isSelected())));
+        final var settingsButton = new Button(text("settings"));
+        settingsButton.setOnAction(_ -> {
+            final var dialog = new SettingsDialog(this.settings, this.messages);
+            themed(dialog);
+            dialog.showAndWait().ifPresent(this::change);
+        });
+        final var clock = clockControl();
+        for (final var control : new Control[] {load, save, tape, settingsButton, this.keyboardToggle,
+            this.sidebarToggle}) {
             control.setFocusTraversable(false);
         }
         updateTapeState();
         final var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        return new ToolBar(load, save, new Separator(), tape, this.tapeState, spacer, this.keyboardToggle,
-                this.sidebarToggle);
+        return new ToolBar(load, save, new Separator(), tape, this.tapeState, new Separator(), clock, spacer,
+                settingsButton, this.keyboardToggle, this.sidebarToggle);
+    }
+
+    // The clock rate as a segmented control; one segment is always selected
+    private HBox clockControl() {
+        final var segments = new HBox();
+        final var rates = ClockRate.values();
+        for (var index = 0; index < rates.length; index++) {
+            final var rate = rates[index];
+            final var segment = new ToggleButton(text("clock." + rate.name()));
+            segment.setUserData(rate);
+            segment.setToggleGroup(this.clockGroup);
+            segment.setFocusTraversable(false);
+            segment.getStyleClass().add(index == 0 ? "left-pill" : index == rates.length - 1 ? "right-pill"
+                    : "center-pill");
+            segment.setOnAction(_ -> {
+                if (segment.isSelected()) {
+                    change(this.settings.withClockRate(rate));
+                } else {
+                    segment.setSelected(true);
+                }
+            });
+            segments.getChildren().add(segment);
+        }
+        return segments;
+    }
+
+    // Takes new settings: shows them and stores them
+    private void change(final Settings changed) {
+        apply(changed);
+        changed.save(PREFERENCES);
+    }
+
+    private void apply(final Settings changed) {
+        if (changed.keyboardMode() != this.settings.keyboardMode()) {
+            this.computer.keyboard().release();
+        }
+        this.settings = changed;
+        this.computer.setRamSize(changed.ramSize());
+        this.surface.screen().setScaling(changed.scaling());
+        this.surface.screen().setGlow(changed.glow());
+        this.statusBar.showKeyboardMode(changed.keyboardMode());
+        this.keyboardToggle.setSelected(changed.keyboardVisible());
+        this.sidebarToggle.setSelected(changed.sidebarVisible());
+        this.clockGroup.getToggles()
+                .forEach(toggle -> toggle.setSelected(toggle.getUserData() == changed.clockRate()));
+        this.cycleBudget = 0;
     }
 
     private void applyTheme(final Node node) {
@@ -359,7 +429,8 @@ public final class Z1013App extends Application {
         return this.messages.getString(key);
     }
 
-    // Keys without a printable character: Enter, the arrows, Ctrl+R (reset) and Ctrl+letter
+    // Keys without a printable character: Enter, the arrows, Ctrl+R (reset) and Ctrl+letter; with key
+    // positions kept, every key that has a place on the Z1013 keyboard
     private void keyPressed(final KeyEvent event) {
         final var keyboard = this.computer.keyboard();
         final var code = event.getCode();
@@ -367,6 +438,12 @@ public final class Z1013App extends Application {
             reset();
         } else if (editing()) {
             return;
+        } else if (positions()) {
+            final var key = KeyboardView.keyAt(code);
+            if (key < 0) {
+                return;
+            }
+            keyboard.set(key, true);
         } else if (event.isControlDown() && code.isLetterKey()) {
             keyboard.type(String.valueOf((char) (code.getChar().charAt(0) - '@')));
         } else if (code == KeyCode.ENTER) {
@@ -384,7 +461,7 @@ public final class Z1013App extends Application {
     // Printable characters; the monitor works in upper case, so the case is swapped
     private void keyTyped(final KeyEvent event) {
         final var text = event.getCharacter();
-        if (text.length() != 1 || event.isControlDown() || editing()) {
+        if (text.length() != 1 || event.isControlDown() || editing() || positions()) {
             return;
         }
         final var character = Keyboard.swapCase(text.charAt(0));
@@ -394,6 +471,19 @@ public final class Z1013App extends Application {
         }
     }
 
+    // With key positions kept, releasing a PC key releases its Z1013 key
+    private void keyReleased(final KeyEvent event) {
+        final var key = KeyboardView.keyAt(event.getCode());
+        if (positions() && key >= 0) {
+            this.computer.keyboard().set(key, false);
+            event.consume();
+        }
+    }
+
+    private boolean positions() {
+        return this.settings.keyboardMode() == KeyboardMode.POSITIONS;
+    }
+
     // While a text field (the command search) has the focus, the keys belong to it
     private boolean editing() {
         return this.stage.getScene().getFocusOwner() instanceof TextInputControl;
@@ -401,9 +491,15 @@ public final class Z1013App extends Application {
 
     // Runs the computer for the time since the last frame and shows the screen
     private void frame(final long now) {
-        if (this.lastNanos >= 0) {
+        final var hertz = this.settings.clockRate().hertz();
+        if (hertz == 0) {
+            final var start = System.nanoTime();
+            do {
+                this.measuredCycles += this.computer.run(UNLIMITED_SLICE);
+            } while (System.nanoTime() - start < UNLIMITED_NANOS_PER_FRAME);
+        } else if (this.lastNanos >= 0) {
             final var elapsed = Math.min(now - this.lastNanos, MAX_CATCH_UP_NANOS);
-            this.cycleBudget += elapsed * CLOCK_HZ / NANOS_PER_SECOND;
+            this.cycleBudget += elapsed * hertz / NANOS_PER_SECOND;
             final var executed = this.computer.run((long) this.cycleBudget);
             this.cycleBudget -= executed;
             this.measuredCycles += executed;
@@ -411,7 +507,7 @@ public final class Z1013App extends Application {
         this.lastNanos = now;
         measure(now);
         this.computer.copyVideoRam(this.videoRam);
-        this.display.render(this.videoRam, this.pixels, this.phosphor);
+        this.display.render(this.videoRam, this.pixels, this.settings.phosphor());
         this.surface.screen().show(this.pixels);
         if (this.keyboardToggle.isSelected()) {
             this.surface.keyboard().update();
@@ -440,7 +536,7 @@ public final class Z1013App extends Application {
         }
         if (now - this.lastStateUpdate >= STATE_INTERVAL_NANOS) {
             this.lastStateUpdate = now;
-            this.statusBar.update(this.clockHz, CLOCK_HZ, this.framesPerSecond);
+            this.statusBar.update(this.clockHz, this.framesPerSecond);
             if (this.sidebarToggle.isSelected()) {
                 this.statePanel.update(this.clockHz, this.framesPerSecond);
             }

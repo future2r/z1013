@@ -10,8 +10,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Circle;
 
-/// The status bar under the work surface: run state, measured clock rate and speed, frames per
-/// second, RAM size and monitor on the left; keyboard input and screen scaling on the right.
+/// The status bar under the work surface: run state, measured clock rate and speed (in percent of
+/// the original 2 MHz), frames per second, RAM size and monitor on the left; keyboard input and
+/// screen scaling on the right.
 final class StatusBar {
 
     private static final double MEGA = 1_000_000;
@@ -44,13 +45,13 @@ final class StatusBar {
         dot.getStyleClass().add("run-dot");
         this.runState.setGraphic(dot);
         this.runState.getStyleClass().add("run-state");
-        this.keyboard.setText(messages.getString("status.keyboard"));
         final var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         this.node = new HBox(GAP, this.runState, this.clock, this.frames, this.memory, spacer, this.keyboard,
                 this.scale);
         this.node.getStyleClass().add("status-bar");
-        update(0, 1, 0);
+        showKeyboardMode(KeyboardMode.TRANSLATE);
+        update(0, 0);
     }
 
     /// Returns the node to show.
@@ -63,16 +64,23 @@ final class StatusBar {
     /// Shows the current values.
     ///
     /// @param clockHz the clock rate measured over the last second
-    /// @param nominalHz the clock rate the emulation aims at
     /// @param framesPerSecond the frames shown over the last second
-    void update(final double clockHz, final double nominalHz, final double framesPerSecond) {
+    void update(final double clockHz, final double framesPerSecond) {
         final var halted = this.computer.cpu().halted();
         this.runState.setText(text(halted ? "status.halted" : "status.running"));
         this.runState.pseudoClassStateChanged(HALTED, halted);
-        this.clock.setText(String.format(text("status.clock"), clockHz / MEGA, clockHz / nominalHz * PERCENT));
+        this.clock.setText(String.format(text("status.clock"), clockHz / MEGA,
+                clockHz / ClockRate.ORIGINAL_HZ * PERCENT));
         this.frames.setText(String.format(text("status.frames"), framesPerSecond));
         this.memory.setText(String.format(text("status.memory"), this.computer.ramSize().kilobytes()));
         this.scale.setText(String.format(text("status.scale"), this.screen.scale()));
+    }
+
+    /// Shows how the PC keyboard drives the Z1013 keyboard.
+    ///
+    /// @param mode the keyboard mode
+    void showKeyboardMode(final KeyboardMode mode) {
+        this.keyboard.setText(text("status.keyboard." + mode.name()));
     }
 
     private String text(final String key) {

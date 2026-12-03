@@ -317,3 +317,13 @@
 .form {
     -fx-font-size: 15px;
 }
+
+.settings-group {
+    -fx-font-weight: bold;
+    -fx-padding: 2 0 0 0;
+}
+
+.settings-footer {
+    -fx-text-fill: -z-muted;
+    -fx-padding: 8 0 0 0;
+}

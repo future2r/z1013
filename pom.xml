@@ -67,7 +67,7 @@
         <!-- JVM options for tests, exec:exec and the packaged launcher (may be empty) -->
         <jvm.options>--enable-native-access=javafx.graphics</jvm.options>
         <!-- additional JVM options for the tests only (may be empty) -->
-        <test.jvm.options/>
+        <test.jvm.options>-Djava.util.prefs.PreferencesFactory=name.ulbricht.z1013.InMemoryPreferencesFactory --add-opens name.ulbricht.z1013/name.ulbricht.z1013=java.prefs</test.jvm.options>
         <!-- JUnit tags left out of the tests: the CPU exercisers take about a minute; -Pzex runs them -->
         <excludedGroups>zex</excludedGroups>
         <!-- Modules for the runtime image: the main module plus service providers it needs -->

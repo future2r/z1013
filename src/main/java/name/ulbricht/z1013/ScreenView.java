@@ -2,6 +2,9 @@ package name.ulbricht.z1013;
 
 import java.util.Arrays;
 
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
@@ -11,17 +14,25 @@ import javafx.scene.layout.Region;
 ///
 /// The picture is first enlarged pixel by pixel to the next whole multiple of 256 that is at
 /// least as large as the view, then scaled down smoothly. Every Z1013 pixel thus keeps the same
-/// size and sharp edges, also at sizes between the whole multiples.
+/// size and sharp edges, also at sizes between the whole multiples. With [Scaling#INTEGER] the
+/// picture only takes whole multiples and the rest stays black.
 final class ScreenView extends Region {
 
     private static final int SIZE = Display.SIZE;
     private static final int MAX_FACTOR = 8;
+    // Radius of the glow in Z1013 pixels, and the largest radius a blur takes
+    private static final double GLOW_RADIUS = 3;
+    private static final double MAX_BLUR = 63;
 
     private final ImageView view = new ImageView();
     private final int[] pixels = new int[SIZE * SIZE];
     private int[] enlarged = new int[0];
     private WritableImage image;
     private int factor;
+    private Scaling scaling = Scaling.SMOOTH;
+    // The glow: a blurred copy of the picture lightens its surroundings
+    private final GaussianBlur blur = new GaussianBlur();
+    private final Blend glow = new Blend(BlendMode.SCREEN, null, this.blur);
 
     /// Creates an empty, black screen.
     ScreenView() {
@@ -37,6 +48,31 @@ final class ScreenView extends Region {
         paint();
     }
 
+    /// Chooses how the picture fills the view.
+    ///
+    /// @param newScaling whole multiples only, or any size
+    void setScaling(final Scaling newScaling) {
+        this.scaling = newScaling;
+        requestLayout();
+    }
+
+    /// Lets the lit pixels glow into their surroundings, like the phosphor of a tube.
+    ///
+    /// @param on `true` for the glow
+    void setGlow(final boolean on) {
+        this.view.setEffect(on ? this.glow : null);
+    }
+
+    /// Returns the size of the picture for the space available.
+    ///
+    /// @param scaling whole multiples only, or any size
+    /// @param available the width and height available
+    /// @return the width and height of the picture; whole multiples are smaller than the space
+    ///     unless it is smaller than one multiple
+    static double size(final Scaling scaling, final double available) {
+        return scaling == Scaling.INTEGER && available >= SIZE ? Math.floor(available / SIZE) * SIZE : available;
+    }
+
     /// Returns how much the picture is enlarged.
     ///
     /// @return the size shown divided by 256
@@ -46,7 +82,7 @@ final class ScreenView extends Region {
 
     @Override
     protected void layoutChildren() {
-        final var size = Math.max(1, Math.floor(Math.min(getWidth(), getHeight())));
+        final var size = size(this.scaling, Math.max(1, Math.floor(Math.min(getWidth(), getHeight()))));
         final var wanted = (int) Math.max(1, Math.min(MAX_FACTOR, Math.ceil(size / SIZE)));
         if (wanted != this.factor) {
             this.factor = wanted;
@@ -59,6 +95,7 @@ final class ScreenView extends Region {
         this.view.setSmooth(size != SIZE * this.factor);
         this.view.setFitWidth(size);
         this.view.setFitHeight(size);
+        this.blur.setRadius(Math.min(MAX_BLUR, GLOW_RADIUS * size / SIZE));
         this.view.relocate(snapPositionX((getWidth() - size) / 2), snapPositionY((getHeight() - size) / 2));
     }
 

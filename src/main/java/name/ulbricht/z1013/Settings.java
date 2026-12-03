@@ -1,0 +1,102 @@
+package name.ulbricht.z1013;
+
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
+
+/// The settings of the emulator, stored in a preferences node. Missing or unknown values fall back
+/// to the defaults.
+///
+/// @param ramSize the amount of RAM, effective after a reset
+/// @param clockRate the clock rate
+/// @param keyboardMode how the PC keyboard drives the Z1013 keyboard
+/// @param keyboardVisible whether the on-screen keyboard is shown
+/// @param sidebarVisible whether the sidebar is shown
+/// @param phosphor the colour of the characters
+/// @param scaling how the screen is scaled
+/// @param glow whether the characters glow
+record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode, boolean keyboardVisible,
+        boolean sidebarVisible, Phosphor phosphor, Scaling scaling, boolean glow) {
+
+    /// The defaults: 16 KB, 2 MHz, translated characters, keyboard and sidebar shown, green, smooth
+    /// scaling, no glow.
+    static final Settings DEFAULTS = new Settings(RamSize.SIXTEEN_KB, ClockRate.TWO_MHZ, KeyboardMode.TRANSLATE,
+            true, true, Phosphor.GREEN, Scaling.SMOOTH, false);
+
+    private static final String RAM_SIZE = "ramSize";
+    private static final String CLOCK_RATE = "clockRate";
+    private static final String KEYBOARD_MODE = "keyboardMode";
+    private static final String KEYBOARD_VISIBLE = "keyboardVisible";
+    private static final String SIDEBAR_VISIBLE = "sidebarVisible";
+    private static final String PHOSPHOR = "phosphor";
+    private static final String SCALING = "scaling";
+    private static final String GLOW = "glow";
+
+    /// Reads the settings.
+    ///
+    /// @param node the preferences node
+    /// @return the settings stored, the defaults where nothing (valid) is stored
+    static Settings load(final Preferences node) {
+        return new Settings(read(node, RAM_SIZE, DEFAULTS.ramSize),
+                read(node, CLOCK_RATE, DEFAULTS.clockRate),
+                read(node, KEYBOARD_MODE, DEFAULTS.keyboardMode),
+                node.getBoolean(KEYBOARD_VISIBLE, DEFAULTS.keyboardVisible),
+                node.getBoolean(SIDEBAR_VISIBLE, DEFAULTS.sidebarVisible),
+                read(node, PHOSPHOR, DEFAULTS.phosphor),
+                read(node, SCALING, DEFAULTS.scaling),
+                node.getBoolean(GLOW, DEFAULTS.glow));
+    }
+
+    /// Writes the settings.
+    ///
+    /// @param node the preferences node
+    void save(final Preferences node) {
+        node.put(RAM_SIZE, this.ramSize.name());
+        node.put(CLOCK_RATE, this.clockRate.name());
+        node.put(KEYBOARD_MODE, this.keyboardMode.name());
+        node.putBoolean(KEYBOARD_VISIBLE, this.keyboardVisible);
+        node.putBoolean(SIDEBAR_VISIBLE, this.sidebarVisible);
+        node.put(PHOSPHOR, this.phosphor.name());
+        node.put(SCALING, this.scaling.name());
+        node.putBoolean(GLOW, this.glow);
+        try {
+            node.flush();
+        } catch (final BackingStoreException e) {
+            System.err.println("Cannot write settings " + node.absolutePath() + ": " + e);
+        }
+    }
+
+    /// Returns these settings with another clock rate.
+    ///
+    /// @param rate the clock rate
+    /// @return the changed settings
+    Settings withClockRate(final ClockRate rate) {
+        return new Settings(this.ramSize, rate, this.keyboardMode, this.keyboardVisible, this.sidebarVisible,
+                this.phosphor, this.scaling, this.glow);
+    }
+
+    /// Returns these settings with the on-screen keyboard shown or hidden.
+    ///
+    /// @param visible whether the keyboard is shown
+    /// @return the changed settings
+    Settings withKeyboardVisible(final boolean visible) {
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, visible, this.sidebarVisible,
+                this.phosphor, this.scaling, this.glow);
+    }
+
+    /// Returns these settings with the sidebar shown or hidden.
+    ///
+    /// @param visible whether the sidebar is shown
+    /// @return the changed settings
+    Settings withSidebarVisible(final boolean visible) {
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.keyboardVisible, visible,
+                this.phosphor, this.scaling, this.glow);
+    }
+
+    private static <E extends Enum<E>> E read(final Preferences node, final String key, final E fallback) {
+        try {
+            return Enum.valueOf(fallback.getDeclaringClass(), node.get(key, fallback.name()));
+        } catch (final IllegalArgumentException e) {
+            return fallback;
+        }
+    }
+}

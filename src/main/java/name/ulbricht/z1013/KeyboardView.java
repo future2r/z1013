@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.ResourceBundle;
 
 import javafx.css.PseudoClass;
+import javafx.scene.input.KeyCode;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 
@@ -96,6 +97,28 @@ final class KeyboardView extends Region {
         } else {
             this.keyboard.strike(key);
         }
+    }
+
+    /// Returns the Z1013 key a PC key holds when the PC keyboard keeps key positions: the letters
+    /// A to W, @ (also the key left of 1), F1 to F4 for S1 to S4, the arrow keys (Backspace too),
+    /// space and Enter.
+    ///
+    /// @param code the PC key
+    /// @return the key, `row * 8 + column`, or -1 if the Z1013 has none in that place
+    static int keyAt(final KeyCode code) {
+        return switch (code) {
+            case AT, BACK_QUOTE, DEAD_CIRCUMFLEX -> 0;
+            case A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W -> code.getChar().charAt(0) - '@';
+            case F1 -> Keyboard.S1;
+            case F2 -> Keyboard.S2;
+            case F3 -> Keyboard.S3;
+            case F4 -> Keyboard.S4;
+            case LEFT, BACK_SPACE -> Keyboard.LEFT;
+            case SPACE -> Keyboard.SPACE;
+            case RIGHT -> Keyboard.RIGHT;
+            case ENTER -> Keyboard.ENTER;
+            default -> -1;
+        };
     }
 
     private void showLayer() {

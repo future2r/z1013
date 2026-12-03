@@ -23,9 +23,9 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Test;
 
 /// Writes PNGs to look at without opening a window: the Z1013 screen with
-/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface, the status bar and the
-/// tabs of the sidebar in the light and the dark theme with `-Dshots=<directory>`. Without the properties the
-/// tests are skipped.
+/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface, the status bar, the
+/// settings dialog and the tabs of the sidebar in the light and the dark theme with
+/// `-Dshots=<directory>`. Without the properties the tests are skipped.
 final class ScreenshotTest {
 
     private static final long ONE_SECOND = 2_000_000;
@@ -34,6 +34,8 @@ final class ScreenshotTest {
     private static final double SMALL_SURFACE = 0.6;
     private static final double STATUS_WIDTH = 1480;
     private static final double STATUS_HEIGHT = 32;
+    private static final double SETTINGS_WIDTH = 720;
+    private static final double SETTINGS_HEIGHT = 340;
 
     @Test
     void monitorScreen() throws IOException {
@@ -84,12 +86,32 @@ final class ScreenshotTest {
                     snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                             Path.of(directory, "surface-" + theme + ".png"));
                     // After the work surface, so that the screen has its size
-                    status.update(1_998_000, 2_000_000, 60);
+                    status.update(1_998_000, 60);
                     snapshot(status.node(), dark, STATUS_WIDTH, STATUS_HEIGHT,
                             Path.of(directory, "status-" + theme + ".png"));
+                    // The dialog pane gets the theme itself, as in the application
+                    final var settings = new SettingsDialog(Settings.DEFAULTS, messages).getDialogPane();
+                    if (dark) {
+                        settings.getStyleClass().add("dark");
+                    }
+                    snapshot(settings, dark, SETTINGS_WIDTH, SETTINGS_HEIGHT,
+                            Path.of(directory, "settings-" + theme + ".png"));
                 }
                 snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
                         WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
+                // Amber, whole multiples only, glowing
+                final var amber = new int[Display.SIZE * Display.SIZE];
+                final var videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
+                computer.copyVideoRam(videoRam);
+                new Display(Rom.charset()).render(videoRam, amber, Phosphor.AMBER);
+                surface.screen().show(amber);
+                surface.screen().setScaling(Scaling.INTEGER);
+                surface.screen().setGlow(true);
+                snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
+                        Path.of(directory, "surface-amber.png"));
+                surface.screen().show(screen(computer));
+                surface.screen().setScaling(Scaling.SMOOTH);
+                surface.screen().setGlow(false);
                 // The S1 layer selected and a key held down
                 surface.keyboard().click(Keyboard.S1);
                 computer.keyboard().set(Keyboard.ENTER, true);

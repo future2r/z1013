@@ -43,7 +43,8 @@ From top to bottom:
    - the ribbon cable from X2 to the keyboard
    - the reset key with the label RESET
    - the sidebar, 420 px wide, on the right
-3. **Status bar:** run state, effective clock rate and speed in percent, frames per second, RAM size and monitor, scaling.
+3. **Status bar:** run state, effective clock rate and speed in percent of the original 2 MHz, frames per second, RAM
+   size and monitor, keyboard input, scaling.
 
 ## Sidebar
 
@@ -108,9 +109,10 @@ The dialog has these groups:
   - translate characters (recommended) or keep key positions
   - a checkbox for the on-screen keyboard
 - **Image:** colour, scaling (integer or smooth), glow.
-- **Sound:** on or off, with a volume control.
+- **Sound:** on or off, with a volume control; it comes with the sound emulation.
 
 The footer reads "Defaults: 16 KB, 2 MHz. The memory size takes effect after a reset." Buttons: Defaults, Cancel, Apply.
+The settings, the clock rate chosen in the toolbar and the keyboard and sidebar switches are kept for the next start.
 
 ## Board drawing
 

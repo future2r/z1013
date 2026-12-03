@@ -9,9 +9,9 @@ monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
 ## User interface
 
 Details: [docs/design.md](docs/design.md). Built so far: the work surface (board, screen in its bezel, the
-clickable keyboard with its ribbon cable, reset key), the toolbar (load and save programs, tape files, keyboard and
-sidebar on/off), the sidebar and the status bar, in a light or dark theme following the system. Still to come: the
-settings, pause and single step, and the screenshot.
+clickable keyboard with its ribbon cable, reset key), the toolbar (load and save programs, tape files, clock rate,
+settings, keyboard and sidebar on/off), the settings dialog, the sidebar and the status bar, in a light or dark theme
+following the system. Still to come: pause and single step, the screenshot and sound.
 
 The plan is one window, the "workbench":
 
@@ -22,7 +22,8 @@ The plan is one window, the "workbench":
 - The toolbar has pause, single step, load and save programs, a screenshot and the clock rate (1, 2 or 4 MHz or unlimited). It also switches the
   keyboard and the sidebar on and off.
 - Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
-  or keep key positions), screen colour (white, green, amber), scaling and sound.
+  or keep key positions, where F1 to F4 are S1 to S4), the on-screen keyboard, screen colour (white, green, amber),
+  scaling (whole multiples or any size) and glow; later sound. They are kept for the next start.
 - The user interface is in English and German and uses a light or dark theme, both following the system. The Z1013 screen
   always stays black.
 
@@ -60,7 +61,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 Render the Z1013 screen after one second of running the monitor as PNG:
 `./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`. With `-Dshots=<directory>` instead, it renders the
-work surface, the status bar and the tabs of the sidebar in the light and the dark theme.
+work surface, the status bar, the settings dialog and the tabs of the sidebar in the light and the dark theme.
 
 ## Programs and tape
 
