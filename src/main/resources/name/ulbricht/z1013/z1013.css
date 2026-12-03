@@ -10,6 +10,7 @@
     -z-accent-text: #ffffff;
     -z-current: #dff3f1;
     -z-surface: #d9dce0;
+    -z-status: #eceef1;
     -fx-accent: #1f8f88;
     -fx-focus-color: #1f8f88;
 }
@@ -25,6 +26,7 @@
     -z-accent-text: #0b1716;
     -z-current: #1d3534;
     -z-surface: #121417;
+    -z-status: #101215;
     -fx-base: #1a1d21;
     -fx-background: #16181b;
     -fx-control-inner-background: #22262b;
@@ -131,6 +133,35 @@
 .ribbon-cable {
     -fx-background-radius: 3;
     -fx-opacity: 0.9;
+}
+
+.status-bar {
+    -fx-background-color: -z-line, -z-status;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-padding: 7 14;
+    -fx-alignment: center-left;
+}
+
+.status-bar .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -z-muted;
+}
+
+.status-bar .run-state {
+    -fx-text-fill: -z-accent;
+    -fx-graphic-text-gap: 6;
+}
+
+.run-dot {
+    -fx-fill: -z-accent;
+}
+
+.status-bar .run-state:halted {
+    -fx-text-fill: -z-muted;
+}
+
+.run-state:halted .run-dot {
+    -fx-fill: -z-muted;
 }
 
 .sidebar {

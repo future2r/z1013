@@ -10,8 +10,8 @@ monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
 
 Details: [docs/design.md](docs/design.md). Built so far: the work surface (board, screen in its bezel, the
 clickable keyboard with its ribbon cable, reset key), the toolbar (load and save programs, tape files, keyboard and
-sidebar on/off) and the sidebar, in a light or dark theme following the system. Still to come: the status bar and
-the settings.
+sidebar on/off), the sidebar and the status bar, in a light or dark theme following the system. Still to come: the
+settings, pause and single step, and the screenshot.
 
 The plan is one window, the "workbench":
 
@@ -60,7 +60,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 Render the Z1013 screen after one second of running the monitor as PNG:
 `./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`. With `-Dshots=<directory>` instead, it renders the
-work surface and the tabs of the sidebar in the light and the dark theme.
+work surface, the status bar and the tabs of the sidebar in the light and the dark theme.
 
 ## Programs and tape
 

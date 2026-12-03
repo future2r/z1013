@@ -37,6 +37,13 @@ final class ScreenView extends Region {
         paint();
     }
 
+    /// Returns how much the picture is enlarged.
+    ///
+    /// @return the size shown divided by 256
+    double scale() {
+        return this.view.getFitWidth() / SIZE;
+    }
+
     @Override
     protected void layoutChildren() {
         final var size = Math.max(1, Math.floor(Math.min(getWidth(), getHeight())));

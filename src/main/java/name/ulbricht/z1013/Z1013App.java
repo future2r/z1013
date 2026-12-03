@@ -67,6 +67,7 @@ public final class Z1013App extends Application {
     private final WorkSurface surface = new WorkSurface(this::reset, this.computer.keyboard(), this.messages);
     private final Label tapeState = new Label();
     private final StatePanel statePanel = new StatePanel(this.computer, this.messages);
+    private final StatusBar statusBar = new StatusBar(this.computer, this.surface.screen(), this.messages);
     private final ToggleButton keyboardToggle = new ToggleButton();
     private final ToggleButton sidebarToggle = new ToggleButton();
     private long measureStart = -1;
@@ -100,6 +101,7 @@ public final class Z1013App extends Application {
         final var root = new BorderPane(this.surface);
         root.setTop(toolBar());
         root.setRight(tabs);
+        root.setBottom(this.statusBar.node());
         // Light or dark, following the system
         final var scheme = Platform.getPreferences().colorSchemeProperty();
         scheme.addListener((_, _, _) -> applyTheme(root));
@@ -422,7 +424,8 @@ public final class Z1013App extends Application {
         this.computer.reset();
     }
 
-    // Clock rate and frame rate over the last second; the State tab shows them ten times a second
+    // Clock rate and frame rate over the last second; the status bar and the State tab show them ten
+    // times a second
     private void measure(final long now) {
         this.measuredFrames++;
         if (this.measureStart < 0) {
@@ -435,9 +438,12 @@ public final class Z1013App extends Application {
             this.measuredCycles = 0;
             this.measuredFrames = 0;
         }
-        if (this.sidebarToggle.isSelected() && now - this.lastStateUpdate >= STATE_INTERVAL_NANOS) {
+        if (now - this.lastStateUpdate >= STATE_INTERVAL_NANOS) {
             this.lastStateUpdate = now;
-            this.statePanel.update(this.clockHz, this.framesPerSecond);
+            this.statusBar.update(this.clockHz, CLOCK_HZ, this.framesPerSecond);
+            if (this.sidebarToggle.isSelected()) {
+                this.statePanel.update(this.clockHz, this.framesPerSecond);
+            }
         }
     }
 }

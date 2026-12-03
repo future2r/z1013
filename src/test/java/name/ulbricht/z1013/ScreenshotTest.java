@@ -23,8 +23,8 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Test;
 
 /// Writes PNGs to look at without opening a window: the Z1013 screen with
-/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface and the tabs of the
-/// sidebar in the light and the dark theme with `-Dshots=<directory>`. Without the properties the
+/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface, the status bar and the
+/// tabs of the sidebar in the light and the dark theme with `-Dshots=<directory>`. Without the properties the
 /// tests are skipped.
 final class ScreenshotTest {
 
@@ -32,6 +32,8 @@ final class ScreenshotTest {
     private static final double SIDEBAR_WIDTH = 420;
     private static final double SIDEBAR_HEIGHT = 1000;
     private static final double SMALL_SURFACE = 0.6;
+    private static final double STATUS_WIDTH = 1480;
+    private static final double STATUS_HEIGHT = 32;
 
     @Test
     void monitorScreen() throws IOException {
@@ -72,6 +74,7 @@ final class ScreenshotTest {
                 final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
                 final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
                 surface.screen().show(screen(computer));
+                final var status = new StatusBar(computer, surface.screen(), messages);
                 for (final var dark : new boolean[] {false, true}) {
                     final var theme = dark ? "dark" : "light";
                     snapshot(state.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
@@ -80,6 +83,10 @@ final class ScreenshotTest {
                             Path.of(directory, "commands-" + theme + ".png"));
                     snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                             Path.of(directory, "surface-" + theme + ".png"));
+                    // After the work surface, so that the screen has its size
+                    status.update(1_998_000, 2_000_000, 60);
+                    snapshot(status.node(), dark, STATUS_WIDTH, STATUS_HEIGHT,
+                            Path.of(directory, "status-" + theme + ".png"));
                 }
                 snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
                         WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));

@@ -58,7 +58,8 @@ build and ROMs: `README.md`.
 - Look at the user interface without opening a window: `mvnw test -Dtest=ScreenshotTest
   -Dscreenshot=<file>` writes the Z1013 screen after one second of monitor as PNG;
   `-Dshots=<directory>` writes the work surface (`surface-light.png`, `surface-dark.png`,
-  `surface-small.png` at 60 %, `surface-layer.png` with S1 selected and Enter down) and the sidebar tabs (`state-…`, `commands-…`). Check visible
+  `surface-small.png` at 60 %, `surface-layer.png` with S1 selected and Enter down), the status bar
+  (`status-…`) and the sidebar tabs (`state-…`, `commands-…`). Check visible
   changes with it.
 - Work surface: `WorkSurface` scales a design of 1060 × 976 to the space available; `Board` draws
   the assembly plan (plan coordinates, 975 × 905) on a canvas, dimmed with a `ColorAdjust`; the
@@ -73,6 +74,8 @@ build and ROMs: `README.md`.
   keyboard, performance; refreshed ten times a second while visible) and `CommandsPanel` (monitor
   commands from the messages `command.<letter>`, clicking types the letter). While a text field
   has the focus, the keys belong to it, not to the Z1013.
+- `StatusBar` (run state, measured clock and speed, frames per second, RAM and monitor, keyboard
+  input, screen scale) is refreshed ten times a second, always.
 - Styling is in `z1013.css`: Modena with the colours of `docs/design.md`; the style class `dark`
   on the root (and on dialog panes) switches to the dark theme, following
   `Platform.getPreferences().getColorScheme()`. Own colours are looked-up colours `-z-…`.
