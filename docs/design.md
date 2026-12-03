@@ -1,0 +1,152 @@
+# User interface design
+
+Decisions taken for the user interface, December 2026. The sketches only showed the dark theme;
+the light theme follows the same layout.
+
+## Fixed decisions
+
+| Topic | Decision |
+|---|---|
+| Layout | "Workbench": one window. The work surface is on the left and a collapsible sidebar is on the right, with the tabs State and Commands |
+| Work surface | The circuit board, drawn after the assembly plan, lies dimmed in the background. It shows no activity: no LEDs and no access display. The screen and the keyboard lie on it, and a ribbon cable runs from the keyboard to connector X2 |
+| Reset | A square red key in a grey housing, at its real position at the bottom left of the board. Shortcut Ctrl+R |
+| Screen | 32 × 32 characters. Always black, whatever the theme. Phosphor colour white, green (default in the sketches) or amber. Integer or smooth scaling, optional glow |
+| Keyboard | The original 8 × 4 foil keyboard with S1–S4. Visible at start, can be hidden; the state is saved. The PC keyboard either translates characters (default) or keeps key positions (F1–F4 = S1–S4) |
+| Monitor | Only monitor 2.02 from Riesa; no switching between monitors |
+| Help | The Commands tab lists the monitor commands with their syntax. Clicking a command types it into the Z1013 input line |
+| Defaults | 2 MHz, 16 KB RAM. The clock can be 1, 2 or 4 MHz or unlimited; memory can be 1, 16 or 64 KB and takes effect after a reset |
+| Window | Starts at a sensible size (1480 × 1100, at most 90 % of the screen). Board, screen and keyboard scale together with the window |
+| Language, theme | English and German, light and dark, each following the system |
+
+Rejected:
+- a focus layout with an overlay for the state
+- several windows
+- the board as a sidebar tab or as a strip under the screen
+- activity LEDs on the board
+- monitor switching
+- tracks traced from the real board (the tracks are decoration)
+
+## Main window
+
+From top to bottom:
+
+1. **Toolbar:**
+   - Pause, Step
+   - Load program …, Save …, Screenshot
+   - clock rate as a segmented control: 1 MHz · 2 MHz · 4 MHz · Max
+   - Settings, keyboard on/off, sidebar on/off
+2. **Work area:** the board as the background, with these items on it:
+   - the screen in a dark bezel over the HF modulator, top left
+   - the keyboard at the bottom right
+   - the ribbon cable from X2 to the keyboard
+   - the reset key with the label RESET
+   - the sidebar, 420 px wide, on the right
+3. **Status bar:** run state, effective clock rate and speed in percent, frames per second, RAM size and monitor, scaling.
+
+## Sidebar
+
+**State:**
+- CPU registers including the alternate set, IX, IY, SP, PC, I and R
+- flags S Z H P/V N C as single letters
+- disassembly around PC
+- memory map: RAM, free, video RAM EC00–EFFF, ROM F000–F7FF
+- PIO ports A and B
+- performance
+
+**Commands:**
+- a search field
+- the general form `X aaaa bbbb cccc ⏎`; `:` repeats the last parameters, `?` means error
+- the commands:
+
+| Command | Meaning |
+|---|---|
+| `A` | Alpha: keyboard back to its normal state (after `H`) |
+| `B hadr` | Set a breakpoint in RAM; shows BP, BS and all registers |
+| `C adr1 adr2 anz` | Compare two areas; Enter searches on, any other key stops |
+| `D aadr eadr` | Display memory: address, 8 bytes, checksum per line |
+| `E sadr` | Start a program with the registers from the save area, breakpoint active |
+| `F aadr anz bb …` | Find a byte sequence, then continue as `M`; otherwise NOT FOUND |
+| `G` | Continue after a breakpoint or single step |
+| `H` | Hex keyboard: H to Q give 0 to 9 without shift |
+| `I` | Initialise like reset, clear the register save area |
+| `J sadr` | Start a program without breakpoint |
+| `K aadr eadr bb` | Fill an area with bb; without parameters clear everything (then reset) |
+| `L aadr eadr` | Load from tape with checksum (error: `CS<aerr`) |
+| `M aadr` | View and change bytes; `R` goes back, `;` ends |
+| `N` | Single step (after `B` and `E`) |
+| `R rg` · `R :` | Change a register pair · show all registers |
+| `S aadr eadr` | Save to tape in blocks of 32 bytes |
+| `T aadr zadr anz` | Move an area; overlapping is allowed |
+| `W aaaa eeee` | Set the scroll window; `EC00 F000` = whole screen |
+
+- the S4 control keys: A alpha mode, G graphics mode, T clear screen, U Enter, P cursor left, Q cursor right
+
+## Keyboard
+
+Four rows of eight keys. S1 to S4 select a layer, and the active layer's labels are highlighted.
+
+| Row | Normal | S1 | S3 |
+|---|---|---|---|
+| 1 | `@ A B C D E F G` | `X Y Z [ \ ] ^ _` | `x y z { \| } ~` |
+| 2 | `H I J K L M N O` | `0 1 2 3 4 5 6 7` | `! " # $ % & '` |
+| 3 | `P Q R S T U V W` | `8 9 : ; < = > ?` | `( ) * + , - . /` |
+| 4 | `S1 S2 S3 S4 ← Space → Ent` | | |
+
+S2 gives lower case letters, and S4 is the control layer. In the sketch the keys are #1b6e6b on a body of #2b2f34. The keyboard
+keeps an aspect ratio of about 1.36 : 1.
+
+## Settings dialog
+
+The dialog has these groups:
+- **Monitor:** a fixed info line "2.02 from Riesa, original 8 × 4 keyboard · built in".
+- **Memory:** 1, 16 or 64 KB, default 16 KB.
+- **Clock:** 1, 2, 4 MHz or unlimited, default 2 MHz.
+- **Keyboard input:**
+  - translate characters (recommended) or keep key positions
+  - a checkbox for the on-screen keyboard
+- **Image:** colour, scaling (integer or smooth), glow.
+- **Sound:** on or off, with a volume control.
+
+The footer reads "Defaults: 16 KB, 2 MHz. The memory size takes effect after a reset." Buttons: Defaults, Cancel, Apply.
+
+## Board drawing
+
+The board follows the assembly plan of the main board; its proportions are 975 : 905. Its look follows the
+original boards:
+- cream base #d6cd9e with tinned track bundles
+- black DIP packages with the original part numbers
+- the RAMs K565RU3 as ceramic packages, pink with a gold lid, each with an orange disc capacitor beside it
+- a metal can for the HF modulator
+- the regulator MA7805 on a finned heat sink
+- blue electrolytic capacitors
+- grey connectors
+
+Main parts in percent of the board width and height:
+
+| Part | x | y |
+|---|---|---|
+| HF modulator | 2–24 | 2–24 |
+| Character ROM U2616 | 25–39 | 8–13 |
+| Tape socket X5 | 0–6 | 28–38 |
+| Keyboard connector X2 | 0–4 | 56–75 |
+| User port X4 | 0–4 | 79–94 |
+| PIO UB855D (vertical) | 13–21 | 59–81 |
+| RAM, 8 × K565RU3 in a column | 28–36 | 46–95 |
+| Reset key | 5–15 | 85–96 |
+| Monitor ROM U2632 (vertical) | 57–64 | 79–94 |
+| CPU (vertical) | 67–75 | 76–95 |
+| Regulator with heat sink | 74–94 | 43–61 |
+| Quartz | 91–95 | 3–9 |
+| Bus connector X1 | 95–100 | 56–99 |
+
+## Colours of the dark theme
+
+| Use | Colour |
+|---|---|
+| Window background | #16181b |
+| Panels and toolbar | #1a1d21 |
+| Title and status bar | #101215 |
+| Lines | #22262b / #2c3036 |
+| Text, secondary text | #e6e8eb, #9aa1ab |
+| Accent (selection, active button) | #3fb8b0, #7fd6d0 on #1d3534 |
+| Reset key | gradient #f0443f → #c8201b → #9e1612 in a housing of #bdbdb7 |

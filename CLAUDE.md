@@ -1,0 +1,51 @@
+# Z1013
+
+Emulator of the Robotron Z1013 home computer with Java 27 and JavaFX 27. Planned user interface,
+build and ROMs: `README.md`.
+
+## Build
+
+- Maven Wrapper (Maven 3.10.2). Maven runs on JDK 27 (`JAVA_HOME`); compiling, tests, `exec:exec`,
+  jlink and jpackage use the JDK 27 toolchain from `~/.m2/toolchains.xml`.
+- `mvnw verify`: compiles with `-Xlint:all -Werror`, runs Checkstyle (`config/checkstyle/checkstyle.xml`,
+  also on test code), all tests, and javadoc with doclint on the main code (every public and
+  protected element needs a complete doc comment; warnings fail the build).
+- `mvnw compile exec:exec`: starts the application.
+- `mvnw -Ppackage package`: runtime image `target/image` (jlink), application folder `target/dist`
+  (jpackage) and a ZIP of it.
+- Project-specific values go into the POM's "Project" properties and the dependencies. All plugin
+  and library versions are pinned as properties ("Libraries", "Plugins"); check for updates with `mvnw versions:display-plugin-updates versions:display-property-updates`.
+
+## Rules
+
+- Never start the application without asking first: it opens a window on the user's PC.
+- Run `mvnw verify` before every commit and commit only if it passes. Then review the diff for
+  leftovers (debug output, commented-out code, missing tests).
+- Code, identifiers, Javadoc and all documentation are in English.
+- Doc comments are Markdown only (`///`, JEP 467); never write `/** */`.
+- Local variables use `var` wherever the type stays exactly the same (not with `null`, lambdas,
+  array initializers, numeric widening or boxing).
+- `final` wherever possible: local variables, parameters and catch parameters that are not reassigned. Every instance field is accessed with `this.` (Checkstyle enforces both).
+- Entry point: `Main` in the root package only launches the application; the JavaFX application class is `<Name>App`.
+- Settings are stored with `java.util.prefs` under the node `name/ulbricht/<artifactId>`; tests use the in-memory preferences factory.
+- Text files follow `.editorconfig`.
+
+## Project specifics
+
+- Module `name.ulbricht.z1013`: javac warns about the digits at the end of the name, so
+  `module-info.java` suppresses the `module` lint.
+- User interface texts live in `messages.properties` (English) and `messages_de.properties`;
+  both have the same keys (`MessagesTest`). Light and dark theme follow the system; the Z1013
+  screen is always black.
+- Only the original monitor 2.02 from Riesa and the original 8 × 4 keyboard; no monitor switching.
+  Defaults: 2 MHz, 16 KB RAM.
+- Memory map: RAM from 0000, video RAM EC00–EFFF (32 × 32 characters), monitor ROM F000–F7FF.
+  The PIO U855 is on ports 00–03 (port B: keyboard rows and tape), the keyboard column latch on
+  port 08. Reset starts the monitor at F000.
+- The CPU must pass zexdoc and zexall (`src/test/resources/name/ulbricht/z1013/zex`, GPL v2,
+  with their sources and license). Keep the interpreter free of allocations in the hot path.
+- The user interface follows `docs/design.md` (decisions, layout, keyboard, help texts, board
+  drawing, colours); update it when a decision changes.
+- `documentation/` (not committed, may be missing) holds collected reference material: ROM
+  listings, the original manual, Z80 and PIO data sheets, circuit diagrams, board photos and
+  the software archive. Never mention it in `README.md`.

@@ -1,0 +1,66 @@
+# Z1013
+
+Emulator of the Robotron Z1013, the East German single-board home computer from VEB Robotron-Elektronik
+Riesa (1985), with Java 27 and JavaFX 27.
+
+The emulator reproduces the standard configuration: U880 CPU (Z80 compatible) at 2 MHz, 16 KB RAM,
+monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
+
+## Planned user interface
+
+Details: [docs/design.md](docs/design.md). One window, the "workbench":
+
+- The work surface shows the circuit board, dimmed. The screen and the keyboard lie on it, and the red reset key
+  sits where it is on the real board.
+- A collapsible sidebar on the right has two tabs: **State** (registers, flags, disassembly, memory map, PIO) and **Commands**
+  (help for the monitor commands; clicking a command types it).
+- The toolbar has pause, single step, load and save programs, a screenshot and the clock rate (1, 2 or 4 MHz or unlimited). It also switches the
+  keyboard and the sidebar on and off.
+- Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
+  or keep key positions), screen colour (white, green, amber), scaling and sound.
+- The user interface is in English and German and uses a light or dark theme, both following the system. The Z1013 screen
+  always stays black.
+
+## Requirements
+
+- JDK 27, with `JAVA_HOME` pointing to it: Maven runs on it.
+- An entry for this JDK in `~/.m2/toolchains.xml`: compiling, testing, running and packaging use it.
+
+  ```xml
+  <toolchains>
+      <toolchain>
+          <type>jdk</type>
+          <provides>
+              <version>27</version>
+          </provides>
+          <configuration>
+              <jdkHome>/path/to/jdk-27</jdkHome>
+          </configuration>
+      </toolchain>
+  </toolchains>
+  ```
+
+Maven itself is provided by the Maven Wrapper.
+
+## Build and run
+
+| Command | Result |
+|---|---|
+| `./mvnw verify` | Compiles (warnings are errors), checks the code style with Checkstyle, runs the tests, checks the Javadoc for completeness |
+| `./mvnw compile exec:exec` | Starts the emulator |
+| `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Z1013`) and its ZIP |
+
+On Windows use `mvnw.cmd` instead of `./mvnw`.
+
+## ROMs
+
+`src/main/resources/name/ulbricht/z1013` contains the two ROMs of the original:
+
+| File | Contents | CRC32 |
+|---|---|---|
+| `monitor-2.02.bin` | Monitor 2.02, 2 KB at F000–F7FF | `5884edab` |
+| `charset.bin` | Character set, 256 characters of 8 × 8 pixels | `7023088f` |
+
+## License
+
+[MIT License](LICENSE)
