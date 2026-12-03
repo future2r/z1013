@@ -60,8 +60,8 @@ Render the Z1013 screen after one second of running the monitor as PNG:
 
 - **Load program …** reads a `.z80` file in the Headersave format, the usual format of Z1013
   software archives (32-byte header with start, end and run address, type and name), or a plain
-  memory image after asking for its address. The bytes go straight into memory; **Start** runs
-  the program with the monitor command `J`.
+  memory image after asking for its address. The bytes go straight into memory; for machine code (type `C`)
+  **Start** runs it with the monitor command `J`.
 - **Save program …** writes a memory area as a `.z80` file.
 - **Tape** chooses files for the monitor commands `L` and `S`. With a file chosen, the emulator
   copies the bytes at once instead of running the cassette routines: `L` reads the file from its

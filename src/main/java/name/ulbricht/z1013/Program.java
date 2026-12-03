@@ -51,6 +51,13 @@ record Program(int start, int end, int run, char type, String name, byte[] data)
         return this.data.clone();
     }
 
+    /// Returns whether the program is machine code, which can be started at its run address.
+    ///
+    /// @return `true` for type `C`
+    boolean machineCode() {
+        return this.type == 'C';
+    }
+
     /// Returns whether a file starts with a Headersave header.
     ///
     /// @param file the contents of the file

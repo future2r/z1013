@@ -29,6 +29,7 @@ final class ProgramTest {
         assertEquals(0x1861, program.end());
         assertEquals(0xFF00, program.run());
         assertEquals('b', program.type());
+        assertFalse(program.machineCode());
         assertEquals("MASTERMIND", program.name());
         assertEquals(0x862, program.data().length);
         assertEquals(0x12, program.data()[0]);
@@ -71,6 +72,7 @@ final class ProgramTest {
         final var program = Program.raw(new byte[] {1, 2, 3}, 0x2000, "image.bin");
         assertEquals(0x2002, program.end());
         assertEquals(0x2000, program.run());
+        assertTrue(program.machineCode());
         assertThrows(IllegalArgumentException.class, () -> Program.raw(new byte[0], 0, "empty"));
     }
 

@@ -167,8 +167,10 @@ public final class Z1013App extends Application {
         program.load(this.computer);
         final var start = new ButtonType(text("program.start"), ButtonBar.ButtonData.OK_DONE);
         final var close = new ButtonType(text("program.close"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        // Only machine code can be started at its run address; BASIC programs and data cannot
+        final var buttons = program.machineCode() ? new ButtonType[] {start, close} : new ButtonType[] {close};
         final var alert = new Alert(Alert.AlertType.INFORMATION, String.format(text("program.loaded.text"),
-                program.name(), program.type(), program.start(), program.end(), program.run()), start, close);
+                program.name(), program.type(), program.start(), program.end(), program.run()), buttons);
         alert.initOwner(this.stage);
         alert.setTitle(text("program.loaded.title"));
         alert.setHeaderText(null);
