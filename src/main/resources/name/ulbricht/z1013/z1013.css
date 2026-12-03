@@ -297,6 +297,62 @@
     -fx-text-fill: #8b7fd6;
 }
 
+.hex-grid {
+    -fx-background-color: -z-box;
+    -fx-background-radius: 6;
+    -fx-border-color: transparent;
+    -fx-border-radius: 6;
+    -fx-padding: 6 8;
+    -fx-vgap: 1;
+}
+
+.hex-grid:focused {
+    -fx-border-color: -z-accent;
+}
+
+.panel .hex-address,
+.panel .hex-text {
+    -fx-text-fill: -z-muted;
+}
+
+.hex-address {
+    -fx-padding: 1 10 1 0;
+}
+
+.hex-text {
+    -fx-padding: 1 0 1 10;
+}
+
+.hex-byte {
+    -fx-padding: 0 4;
+    -fx-border-color: transparent;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+}
+
+.hex-byte.pc {
+    -fx-underline: true;
+}
+
+.panel .hex-byte.readonly {
+    -fx-text-fill: -z-muted;
+}
+
+.panel .hex-byte.changed {
+    -fx-text-fill: #d9772b;
+    -fx-font-weight: bold;
+}
+
+.hex-byte.selected {
+    -fx-background-color: -z-current;
+    -fx-border-color: -z-accent;
+}
+
+.panel .error {
+    -fx-text-fill: #d64545;
+}
+
 .command-list .command {
     -fx-background-color: -z-panel;
     -fx-background-radius: 0;

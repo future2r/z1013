@@ -216,12 +216,12 @@ final class Z1013 implements Bus {
     @Override
     public int read(final int address) {
         final var rom = address >= MONITOR && address < MONITOR + Rom.MONITOR_SIZE;
-        return fitted(address) || rom ? this.memory[address] & 0xFF : 0xFF;
+        return writable(address) || rom ? this.memory[address] & 0xFF : 0xFF;
     }
 
     @Override
     public void write(final int address, final int value) {
-        if (fitted(address)) {
+        if (writable(address)) {
             this.memory[address] = (byte) value;
         }
     }
@@ -252,8 +252,11 @@ final class Z1013 implements Bus {
         this.cassette.output(this.cpu.cycles(), high);
     }
 
-    // Writable memory: the RAM and the video RAM
-    private boolean fitted(final int address) {
+    /// Returns whether an address is writable memory: the RAM or the video RAM.
+    ///
+    /// @param address the address
+    /// @return `false` for the monitor ROM and addresses without memory
+    boolean writable(final int address) {
         return address < this.ramSize.bytes() || address >= VIDEO_RAM && address < MONITOR;
     }
 }

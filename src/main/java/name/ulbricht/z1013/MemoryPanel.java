@@ -1,0 +1,264 @@
+package name.ulbricht.z1013;
+
+import java.util.ResourceBundle;
+
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+
+/// The Memory tab of the sidebar: memory as hex bytes and characters, eight bytes per row, where a
+/// clicked byte takes two hex digits. Bytes written here are marked, the byte at PC is underlined,
+/// and the monitor ROM and addresses without memory are grey and cannot be written.
+final class MemoryPanel {
+
+    private static final int START = 0x0100;
+    private static final int SCROLL_ROWS = 3;
+    private static final int FIRST_PRINTABLE = 0x20;
+    private static final int LAST_PRINTABLE = 0x7E;
+    private static final int GAP = 6;
+
+    private final Z1013 computer;
+    private final ResourceBundle messages;
+    private final HexEditor editor;
+    private final TextField address = new TextField();
+    private final ToggleButton follow;
+    private final GridPane grid = new GridPane();
+    private final Label[] rowAddresses = new Label[HexEditor.ROWS];
+    private final Label[][] bytes = new Label[HexEditor.ROWS][HexEditor.COLUMNS];
+    private final Label[] rowTexts = new Label[HexEditor.ROWS];
+    private final Label info = new Label();
+    private final ScrollPane root;
+    private int pc = -1;
+    private String message;
+
+    /// Creates the panel, following the PC.
+    ///
+    /// @param computer the computer whose memory it shows
+    /// @param messages the texts of the user interface
+    MemoryPanel(final Z1013 computer, final ResourceBundle messages) {
+        this.computer = computer;
+        this.messages = messages;
+        this.editor = new HexEditor(computer);
+        this.follow = new ToggleButton(text("memory.follow"));
+        this.follow.setSelected(true);
+        this.follow.setOnAction(_ -> update());
+
+        this.address.setPromptText(text("memory.address"));
+        this.address.setPrefColumnCount(5);
+        this.address.setTooltip(new Tooltip(text("memory.address.tooltip")));
+        this.address.setOnAction(_ -> goTo(this.address.getText()));
+        final var start = jump(String.format("%04X", START), START);
+        final var video = jump(text("memory.video"), Z1013.VIDEO_RAM);
+        final var rom = jump(text("memory.rom"), Z1013.MONITOR);
+        final var bar = new HBox(GAP, this.address, start, video, rom, this.follow);
+        bar.setAlignment(Pos.CENTER_LEFT);
+
+        this.grid.getStyleClass().add("hex-grid");
+        this.grid.setFocusTraversable(true);
+        for (var row = 0; row < HexEditor.ROWS; row++) {
+            this.rowAddresses[row] = mono("hex-address");
+            this.grid.add(this.rowAddresses[row], 0, row);
+            for (var column = 0; column < HexEditor.COLUMNS; column++) {
+                final var label = mono("hex-byte");
+                final var r = row;
+                final var c = column;
+                label.setOnMouseClicked(event -> click(event, r, c));
+                this.bytes[row][column] = label;
+                this.grid.add(label, column + 1, row);
+            }
+            this.rowTexts[row] = mono("hex-text");
+            this.grid.add(this.rowTexts[row], HexEditor.COLUMNS + 1, row);
+        }
+        this.grid.addEventHandler(KeyEvent.KEY_PRESSED, this::keyPressed);
+        this.grid.addEventHandler(KeyEvent.KEY_TYPED, this::keyTyped);
+        this.grid.addEventHandler(ScrollEvent.SCROLL, this::scrolled);
+
+        this.info.getStyleClass().add("secondary");
+        final var hint = new Label(text("memory.hint"));
+        hint.getStyleClass().add("secondary");
+        hint.setWrapText(true);
+        final var title = new Label(text("memory.title"));
+        title.getStyleClass().add("section-title");
+        final var content = new VBox(10, title, bar, this.grid, this.info, hint);
+        content.getStyleClass().add("panel");
+        this.root = new ScrollPane(content);
+        this.root.setFitToWidth(true);
+        this.root.getStyleClass().add("panel-scroll");
+        update();
+    }
+
+    /// Returns the panel.
+    ///
+    /// @return the node to put into the tab
+    Node node() {
+        return this.root;
+    }
+
+    /// Returns whether a node belongs to the hex bytes, which then take the keys.
+    ///
+    /// @param node the node with the keyboard focus
+    /// @return `true` for the bytes
+    boolean owns(final Node node) {
+        return node == this.grid;
+    }
+
+    /// Forgets which bytes were written here, as after a reset.
+    void clearChanges() {
+        this.editor.clearChanges();
+    }
+
+    /// Returns the editor behind the panel.
+    ///
+    /// @return the editor
+    HexEditor editor() {
+        return this.editor;
+    }
+
+    /// Shows the current memory; with "Follow PC" on, the PC is kept in view.
+    void update() {
+        this.pc = this.computer.cpu().pc();
+        if (this.follow.isSelected()) {
+            this.editor.follow(this.pc);
+        }
+        for (var row = 0; row < HexEditor.ROWS; row++) {
+            final var text = new StringBuilder();
+            this.rowAddresses[row].setText(String.format("%04X", this.editor.address(row, 0)));
+            for (var column = 0; column < HexEditor.COLUMNS; column++) {
+                final var at = this.editor.address(row, column);
+                final var value = this.computer.read(at);
+                final var label = this.bytes[row][column];
+                final var selected = at == this.editor.selected();
+                label.setText(selected && this.editor.pending() >= 0
+                        ? String.format("%X_", this.editor.pending()) : String.format("%02X", value));
+                setClass(label, "selected", selected);
+                setClass(label, "changed", this.editor.changed(at));
+                setClass(label, "pc", at == this.pc);
+                setClass(label, "readonly", !this.computer.writable(at));
+                text.append(value >= FIRST_PRINTABLE && value <= LAST_PRINTABLE ? (char) value : '.');
+            }
+            this.rowTexts[row].setText(text.toString());
+        }
+        final var selected = this.editor.selected();
+        final var value = this.computer.read(selected);
+        this.info.setText(this.message != null ? this.message
+                : String.format(text("memory.info"), selected, value, value, region(selected)));
+        setClass(this.info, "error", this.message != null);
+    }
+
+    /// Shows memory from a typed address on.
+    ///
+    /// @param typed one to four hex digits
+    void goTo(final String typed) {
+        final var trimmed = typed.strip();
+        if (!trimmed.matches("[0-9A-Fa-f]{1,4}")) {
+            this.message = text("memory.invalid");
+            update();
+            return;
+        }
+        show(Integer.parseInt(trimmed, 16));
+    }
+
+    private Button jump(final String label, final int target) {
+        final var button = new Button(label);
+        button.setOnAction(_ -> show(target));
+        return button;
+    }
+
+    // Jumping somewhere ends following the PC
+    private void show(final int target) {
+        this.follow.setSelected(false);
+        this.message = null;
+        this.editor.show(target);
+        this.address.setText(String.format("%04X", target));
+        this.grid.requestFocus();
+        update();
+    }
+
+    private void click(final MouseEvent event, final int row, final int column) {
+        this.message = null;
+        this.editor.select(this.editor.address(row, column));
+        this.grid.requestFocus();
+        update();
+        event.consume();
+    }
+
+    private void keyPressed(final KeyEvent event) {
+        final var shown = HexEditor.ROWS * HexEditor.COLUMNS;
+        switch (event.getCode()) {
+            case LEFT -> this.editor.move(-1);
+            case RIGHT -> this.editor.move(1);
+            case UP -> this.editor.move(-HexEditor.COLUMNS);
+            case DOWN -> this.editor.move(HexEditor.COLUMNS);
+            case PAGE_UP -> this.editor.move(-shown);
+            case PAGE_DOWN -> this.editor.move(shown);
+            case ESCAPE -> this.editor.cancel();
+            default -> {
+                return;
+            }
+        }
+        this.message = null;
+        update();
+        event.consume();
+    }
+
+    private void keyTyped(final KeyEvent event) {
+        final var typed = event.getCharacter();
+        if (typed.length() != 1 || Character.digit(typed.charAt(0), 16) < 0) {
+            return;
+        }
+        this.message = this.editor.type(typed.charAt(0)) ? null
+                : String.format(text("memory.readOnly"), this.editor.selected());
+        update();
+        event.consume();
+    }
+
+    private void scrolled(final ScrollEvent event) {
+        if (event.getDeltaY() == 0) {
+            return;
+        }
+        this.follow.setSelected(false);
+        this.editor.scroll(event.getDeltaY() > 0 ? -SCROLL_ROWS : SCROLL_ROWS);
+        update();
+        event.consume();
+    }
+
+    private String region(final int at) {
+        if (at < this.computer.ramSize().bytes()) {
+            return text("memory.region.ram");
+        } else if (at >= Z1013.VIDEO_RAM && at < Z1013.MONITOR) {
+            return text("memory.region.video");
+        } else if (at >= Z1013.MONITOR && at < Z1013.MONITOR + Rom.MONITOR_SIZE) {
+            return text("memory.region.rom");
+        }
+        return text("memory.region.none");
+    }
+
+    private static Label mono(final String styleClass) {
+        final var label = new Label();
+        label.getStyleClass().addAll("mono", styleClass);
+        return label;
+    }
+
+    private static void setClass(final Node node, final String styleClass, final boolean on) {
+        if (on && !node.getStyleClass().contains(styleClass)) {
+            node.getStyleClass().add(styleClass);
+        } else if (!on) {
+            node.getStyleClass().remove(styleClass);
+        }
+    }
+
+    private String text(final String key) {
+        return this.messages.getString(key);
+    }
+}

@@ -67,7 +67,8 @@ final class ScreenshotTest {
                 state.update(2_000_000, 60);
                 final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
                 final var tabs = new TabPane(new Tab(messages.getString("sidebar.state"), state.node()),
-                        new Tab(messages.getString("sidebar.commands"), commands.node()));
+                        new Tab(messages.getString("sidebar.commands"), commands.node()),
+                        new Tab(messages.getString("sidebar.memory"), new MemoryPanel(computer, messages).node()));
                 tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
                 tabs.getStyleClass().add("sidebar");
                 final var status = new StatusBar(computer, surface.screen(), messages);
@@ -120,6 +121,11 @@ final class ScreenshotTest {
                 final var state = new StatePanel(computer, messages);
                 state.update(2_000_000, 60);
                 final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
+                // Two bytes written at 0100, the next one half typed
+                final var memory = new MemoryPanel(computer, messages);
+                memory.goTo("100");
+                "3E2A1".chars().forEach(c -> memory.editor().type((char) c));
+                memory.update();
                 final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
                 surface.screen().show(screen(computer));
                 final var status = new StatusBar(computer, surface.screen(), messages);
@@ -132,6 +138,8 @@ final class ScreenshotTest {
                             Path.of(directory, "state-" + theme + ".png"));
                     snapshot(commands.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
                             Path.of(directory, "commands-" + theme + ".png"));
+                    snapshot(memory.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
+                            Path.of(directory, "memory-" + theme + ".png"));
                     snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                             Path.of(directory, "surface-" + theme + ".png"));
                     // After the work surface, so that the screen has its size

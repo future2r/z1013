@@ -7,7 +7,7 @@ the light theme follows the same layout.
 
 | Topic | Decision |
 |---|---|
-| Layout | "Workbench": one window. The work surface is on the left and a collapsible sidebar is on the right, with the tabs State and Commands |
+| Layout | "Workbench": one window. The work surface is on the left and a collapsible sidebar is on the right, with the tabs State, Commands and Memory |
 | Work surface | The circuit board, drawn after the assembly plan, lies dimmed in the background. It shows no activity: no LEDs and no access display. The screen and the keyboard lie on it, and a ribbon cable runs from the keyboard to connector X2 |
 | Reset | A square red key in a grey housing, at its real position at the bottom left of the board. Shortcut Ctrl+R |
 | Screen | 32 × 32 characters. Always black, whatever the theme. Phosphor colour white, green (default in the sketches) or amber. Integer or smooth scaling, optional glow |
@@ -61,6 +61,15 @@ From top to bottom:
 - memory map: RAM, free, video RAM EC00–EFFF, ROM F000–F7FF
 - PIO ports A and B
 - performance
+
+**Memory:**
+- an address field, jumps to 0100, the video RAM and the ROM, and "Follow PC", which keeps the PC in view
+  (a jump or scrolling switches it off)
+- 16 rows of 8 bytes with address and characters; the byte at PC underlined, bytes written here in orange,
+  ROM and addresses without memory grey
+- a clicked byte takes two hex digits and is written at once, also while the Z1013 runs; then the next byte is
+  selected. Arrows move, Page Up and Page Down page, Esc drops a digit
+- below: address, value in hex and decimal and the kind of memory of the selected byte
 
 **Commands:**
 - a search field

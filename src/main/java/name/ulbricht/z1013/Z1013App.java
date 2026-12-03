@@ -77,6 +77,7 @@ public final class Z1013App extends Application {
     private final WorkSurface surface = new WorkSurface(this::reset, this.computer.keyboard(), this.messages);
     private final MenuButton tapeMenu = new MenuButton();
     private final StatePanel statePanel = new StatePanel(this.computer, this.messages);
+    private final MemoryPanel memoryPanel = new MemoryPanel(this.computer, this.messages);
     private final StatusBar statusBar = new StatusBar(this.computer, this.surface.screen(), this.messages);
     private final ToggleButton keyboardToggle = new ToggleButton();
     private final ToggleButton sidebarToggle = new ToggleButton();
@@ -108,7 +109,8 @@ public final class Z1013App extends Application {
         final var commands = new CommandsPanel(this.messages, text -> this.computer.keyboard().type(text),
                 this.surface::requestFocus);
         final var tabs = new TabPane(new Tab(text("sidebar.state"), this.statePanel.node()),
-                new Tab(text("sidebar.commands"), commands.node()));
+                new Tab(text("sidebar.commands"), commands.node()), new Tab(text("sidebar.memory"),
+                this.memoryPanel.node()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getStyleClass().add("sidebar");
         tabs.visibleProperty().bind(this.sidebarToggle.selectedProperty());
@@ -614,9 +616,10 @@ public final class Z1013App extends Application {
         return this.settings.keyboardMode() == KeyboardMode.POSITIONS;
     }
 
-    // While a text field (the command search) has the focus, the keys belong to it
+    // While a text field (the command search, the address) or the hex bytes have the focus, the keys belong to them
     private boolean editing() {
-        return this.stage.getScene().getFocusOwner() instanceof TextInputControl;
+        final var owner = this.stage.getScene().getFocusOwner();
+        return owner instanceof TextInputControl || this.memoryPanel.owns(owner);
     }
 
     // Runs the computer for the time since the last frame and shows the screen
@@ -675,6 +678,7 @@ public final class Z1013App extends Application {
     private void reset() {
         this.computer.keyboard().clear();
         this.computer.reset();
+        this.memoryPanel.clearChanges();
     }
 
     // Clock rate and frame rate over the last second; the status bar and the State tab show them ten
@@ -707,6 +711,7 @@ public final class Z1013App extends Application {
         this.statusBar.update(this.clockHz, this.framesPerSecond, this.pauseToggle.isSelected());
         if (this.sidebarToggle.isSelected()) {
             this.statePanel.update(this.clockHz, this.framesPerSecond);
+            this.memoryPanel.update();
         }
     }
 }
