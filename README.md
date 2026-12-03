@@ -47,6 +47,7 @@ Maven itself is provided by the Maven Wrapper.
 | Command | Result |
 |---|---|
 | `./mvnw verify` | Compiles (warnings are errors), checks the code style with Checkstyle, runs the tests, checks the Javadoc for completeness |
+| `./mvnw -Pzex verify` | The same, plus the CPU exercisers ZEXDOC and ZEXALL (about a minute more) |
 | `./mvnw compile exec:exec` | Starts the emulator |
 | `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Z1013`) and its ZIP |
 

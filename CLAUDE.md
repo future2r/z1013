@@ -43,7 +43,10 @@ build and ROMs: `README.md`.
   The PIO U855 is on ports 00–03 (port B: keyboard rows and tape), the keyboard column latch on
   port 08. Reset starts the monitor at F000.
 - The CPU must pass zexdoc and zexall (`src/test/resources/name/ulbricht/z1013/zex`, GPL v2,
-  with their sources and license). Keep the interpreter free of allocations in the hot path.
+  with their sources and license); `ZexTest` runs both as CP/M programs and takes about a
+  minute, so it carries the JUnit tag `zex` and runs only with `mvnw -Pzex verify` (and in the
+  GitHub workflow). After changes to `Cpu`, run `mvnw -Pzex verify` before committing. `CpuTest` covers what they do not test: clock cycles, interrupts, HALT, R and I/O.
+  Keep the interpreter free of allocations in the hot path.
 - The user interface follows `docs/design.md` (decisions, layout, keyboard, help texts, board
   drawing, colours); update it when a decision changes.
 - `documentation/` (not committed, may be missing) holds collected reference material: ROM

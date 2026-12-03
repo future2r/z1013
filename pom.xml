@@ -68,6 +68,8 @@
         <jvm.options>--enable-native-access=javafx.graphics</jvm.options>
         <!-- additional JVM options for the tests only (may be empty) -->
         <test.jvm.options/>
+        <!-- JUnit tags left out of the tests: the CPU exercisers take about a minute; -Pzex runs them -->
+        <excludedGroups>zex</excludedGroups>
         <!-- Modules for the runtime image: the main module plus service providers it needs -->
         <jlink.modules>${main.module}</jlink.modules>
         <!-- further jlink options; empty if jvm.options is empty -->
@@ -396,6 +398,13 @@
             </activation>
             <properties>
                 <javafx.platform>mac-aarch64</javafx.platform>
+            </properties>
+        </profile>
+        <!-- mvnw -Pzex verify: also runs the CPU exercisers ZEXDOC and ZEXALL (tag "zex"). -->
+        <profile>
+            <id>zex</id>
+            <properties>
+                <excludedGroups/>
             </properties>
         </profile>
         <!--

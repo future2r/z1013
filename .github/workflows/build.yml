@@ -21,4 +21,5 @@ jobs:
           cache: maven
 
       - name: Build with Maven
-        run: ./mvnw --batch-mode verify
+        # -Pzex: also the CPU exercisers ZEXDOC and ZEXALL
+        run: ./mvnw --batch-mode -Pzex verify
