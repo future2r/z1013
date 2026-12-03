@@ -138,7 +138,8 @@ played at; a Headersave or other tape file chosen for `S` stays empty. It cannot
 the 3K BASIC: they are saved in the monitor's format, and the two BASICs store programs
 differently. `basic-kc` holds such recordings: start KC-BASIC, type `CLOAD "MOND"` and Enter,
 press Enter again (on the original, when the tone sounds), then choose the WAV file under
-**Tape** for `L`; it plays for about 45 seconds until `OK`.
+**Tape** for `L`; it plays for about 45 seconds until `OK`. `CLOAD` appends to the program in
+memory, so type `NEW` before loading another one.
 
 Mondlandung was restored from a damaged copy whose last block was missing: the last line
 (`GOTO 1280`, numbered 1520 here) comes from another copy of the program, the end mark from what
