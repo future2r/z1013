@@ -59,8 +59,8 @@ build and ROMs: `README.md`.
   -Dscreenshot=<file>` writes the Z1013 screen after one second of monitor as PNG;
   `-Dshots=<directory>` writes the work surface (`surface-light.png`, `surface-dark.png`,
   `surface-small.png` at 60 %, `surface-layer.png` with S1 selected and Enter down,
-  `surface-amber.png` with amber, whole multiples and glow), the status bar (`status-…`), the
-  settings dialog (`settings-…`) and the sidebar tabs (`state-…`, `commands-…`). Check visible
+  `surface-amber.png` with amber, whole multiples and glow), the toolbar (`toolbar-…`), the status
+  bar (`status-…`, dark: paused), the settings dialog (`settings-…`) and the sidebar tabs (`state-…`, `commands-…`). Check visible
   changes with it.
 - Work surface: `WorkSurface` scales a design of 1060 × 976 to the space available; `Board` draws
   the assembly plan (plan coordinates, 975 × 905) on a canvas, dimmed with a `ColorAdjust`; the
@@ -80,6 +80,14 @@ build and ROMs: `README.md`.
 - Pause (F5) stops running the computer in `frame()`; Step (F10, only while paused) is
   `Z1013.run(1)`, one instruction plus an interrupt it accepts, and shows screen and state at once.
   The time paused is not caught up.
+- Toolbar: symbols from `Icons` (SVG paths, 16 × 16, even-odd holes), grouped with
+  `Z1013App.group` (style classes `tool-group`, `tool-first` … `tool-last`); the text of each button
+  is its tooltip and accessible text. Screenshot (F12): `Png.encode`, the current picture with each
+  pixel doubled.
+- Sound: `Z1013` reports the level of port B bit 7 (`Pio.Port.pins`) with the CPU's clock cycle to
+  `Speaker`, which averages the levels per sample; `SoundOutput` (javax.sound, 44.1 kHz) plays them
+  each frame without blocking, drops what does not fit and removes the constant level with a
+  high-pass. Silent while paused and with the unlimited clock.
 - `Settings` is a record (RAM size, `ClockRate`, `KeyboardMode`, keyboard and sidebar shown,
   `Phosphor`, `Scaling`, glow) stored in the preferences node `name/ulbricht/z1013/settings`;
   unknown values fall back to the defaults. `SettingsDialog` edits it, the toolbar changes the

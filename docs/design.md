@@ -30,13 +30,17 @@ Rejected:
 
 From top to bottom:
 
-1. **Toolbar:**
-   - Pause (F5), Step (F10, one instruction while paused; the State tab and the screen follow at once)
-   - Load program …, Save program …, Screenshot
-   - Tape menu: file for `L`, file for `S`, rewind the file for `L`, remove both; next to it the
-     chosen files ("cassette" when none is chosen and the monitor uses the real tape signal)
-   - clock rate as a segmented control: 1 MHz · 2 MHz · 4 MHz · Max
-   - Settings, keyboard on/off, sidebar on/off
+1. **Toolbar:** symbols only, their names in the tooltips; buttons that belong together are joined into one bar with
+   rounded ends (variant A of the proposals):
+   - Pause (F5; shows continue while paused), Step (F10, one instruction while paused; the State tab and the screen
+     follow at once)
+   - Load program …, Save program …, Screenshot … (F12: the Z1013 screen as PNG, each pixel doubled)
+   - Tape menu with a cassette symbol: file for `L`, file for `S`, rewind the file for `L`, remove both; its label
+     names the chosen files ("cassette" when none is chosen and the monitor uses the real tape signal)
+   - clock rate as a segmented control: 1 · 2 · 4 · Max, followed by "MHz"
+   - on the right: keyboard on/off, sidebar on/off, Settings
+   - The symbols are drawn in `Icons` (16 × 16, no library) and take the text colour of the theme; a selected
+     switch shows its symbol in the accent colour.
 2. **Work area:** the board as the background, with these items on it:
    - the screen in a dark bezel over the HF modulator, top left
    - the keyboard at the bottom right
@@ -109,7 +113,8 @@ The dialog has these groups:
   - translate characters (recommended) or keep key positions
   - a checkbox for the on-screen keyboard
 - **Image:** colour, scaling (integer or smooth), glow.
-- **Sound:** on or off, with a volume control; it comes with the sound emulation.
+- **Sound:** on or off, with a volume control (default on, 50 %). The speaker is port B bit 7 of the PIO, the tape
+  output; it is silent while paused and with the unlimited clock.
 
 The footer reads "Defaults: 16 KB, 2 MHz. The memory size takes effect after a reset." Buttons: Defaults, Cancel, Apply.
 The settings, the clock rate chosen in the toolbar and the keyboard and sidebar switches are kept for the next start.

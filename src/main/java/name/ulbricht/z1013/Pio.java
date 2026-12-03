@@ -91,6 +91,18 @@ final class Pio {
             };
         }
 
+        /// Returns the levels the port drives: the output register in output mode, its bits for
+        /// the output pins in bit mode. Pins that are inputs or not driven read high.
+        ///
+        /// @return the levels of the eight pins
+        int pins() {
+            return switch (this.mode) {
+                case MODE_OUTPUT -> this.output;
+                case MODE_BIT -> this.ioMask | (this.output & ~this.ioMask & 0xFF);
+                default -> 0xFF;
+            };
+        }
+
         private void writeData(final int value) {
             this.output = value;
         }

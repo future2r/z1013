@@ -2,17 +2,12 @@ package name.ulbricht.z1013;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.zip.CRC32;
-import java.util.zip.DeflaterOutputStream;
 
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -23,8 +18,8 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Test;
 
 /// Writes PNGs to look at without opening a window: the Z1013 screen with
-/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface, the status bar, the
-/// settings dialog and the tabs of the sidebar in the light and the dark theme with
+/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the work surface, the toolbar, the status
+/// bar, the settings dialog and the tabs of the sidebar in the light and the dark theme with
 /// `-Dshots=<directory>`. Without the properties the tests are skipped.
 final class ScreenshotTest {
 
@@ -34,8 +29,9 @@ final class ScreenshotTest {
     private static final double SMALL_SURFACE = 0.6;
     private static final double STATUS_WIDTH = 1480;
     private static final double STATUS_HEIGHT = 32;
+    private static final double TOOLBAR_HEIGHT = 44;
     private static final double SETTINGS_WIDTH = 720;
-    private static final double SETTINGS_HEIGHT = 340;
+    private static final double SETTINGS_HEIGHT = 370;
 
     @Test
     void monitorScreen() throws IOException {
@@ -77,8 +73,11 @@ final class ScreenshotTest {
                 final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
                 surface.screen().show(screen(computer));
                 final var status = new StatusBar(computer, surface.screen(), messages);
+                final var toolBar = new Z1013App().toolBar();
                 for (final var dark : new boolean[] {false, true}) {
                     final var theme = dark ? "dark" : "light";
+                    snapshot(toolBar, dark, STATUS_WIDTH, TOOLBAR_HEIGHT,
+                            Path.of(directory, "toolbar-" + theme + ".png"));
                     snapshot(state.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
                             Path.of(directory, "state-" + theme + ".png"));
                     snapshot(commands.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
@@ -147,49 +146,12 @@ final class ScreenshotTest {
         root.getChildren().clear();
     }
 
-    // A minimal PNG encoder: 8-bit RGB, no filter
     private static void writePng(final Path file, final int[] argb, final int width, final int height)
             throws IOException {
-        final var raw = new ByteArrayOutputStream();
-        try (var deflater = new DeflaterOutputStream(raw)) {
-            for (var y = 0; y < height; y++) {
-                deflater.write(0);
-                for (var x = 0; x < width; x++) {
-                    final var pixel = argb[y * width + x];
-                    deflater.write(pixel >> 16);
-                    deflater.write(pixel >> 8);
-                    deflater.write(pixel);
-                }
-            }
-        }
-        final var header = new ByteArrayOutputStream();
-        final var data = new DataOutputStream(header);
-        data.writeInt(width);
-        data.writeInt(height);
-        data.write(new byte[] {8, 2, 0, 0, 0});
-
-        final var png = new ByteArrayOutputStream();
-        png.write(new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'});
-        chunk(png, "IHDR", header.toByteArray());
-        chunk(png, "IDAT", raw.toByteArray());
-        chunk(png, "IEND", new byte[0]);
         final var parent = file.toAbsolutePath().getParent();
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        Files.write(file, png.toByteArray());
-    }
-
-    private static void chunk(final ByteArrayOutputStream png, final String type, final byte[] content)
-            throws IOException {
-        final var out = new DataOutputStream(png);
-        final var typeBytes = type.getBytes(StandardCharsets.US_ASCII);
-        out.writeInt(content.length);
-        out.write(typeBytes);
-        out.write(content);
-        final var crc = new CRC32();
-        crc.update(typeBytes);
-        crc.update(content);
-        out.writeInt((int) crc.getValue());
+        Files.write(file, Png.encode(argb, width, height, 1));
     }
 }

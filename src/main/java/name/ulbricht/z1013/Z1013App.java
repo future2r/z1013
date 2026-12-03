@@ -18,13 +18,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Control;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -60,6 +60,8 @@ public final class Z1013App extends Application {
     // Unlimited clock: the computer runs in slices for this long per frame, leaving time to draw
     private static final long UNLIMITED_NANOS_PER_FRAME = 12_000_000;
     private static final int UNLIMITED_SLICE = 20_000;
+    private static final long MEGAHERTZ = 1_000_000;
+    private static final int SCREENSHOT_FACTOR = 2;
     private static final Preferences PREFERENCES = Preferences.userRoot().node("name/ulbricht/z1013/settings");
     private static final String STYLESHEET = Objects.requireNonNull(Z1013App.class.getResource("z1013.css"))
             .toExternalForm();
@@ -71,7 +73,7 @@ public final class Z1013App extends Application {
     private final int[] pixels = new int[Display.SIZE * Display.SIZE];
     private final ResourceBundle messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
     private final WorkSurface surface = new WorkSurface(this::reset, this.computer.keyboard(), this.messages);
-    private final Label tapeState = new Label();
+    private final MenuButton tapeMenu = new MenuButton();
     private final StatePanel statePanel = new StatePanel(this.computer, this.messages);
     private final StatusBar statusBar = new StatusBar(this.computer, this.surface.screen(), this.messages);
     private final ToggleButton keyboardToggle = new ToggleButton();
@@ -86,6 +88,7 @@ public final class Z1013App extends Application {
     private double framesPerSecond;
     private long lastStateUpdate;
     private Stage stage;
+    private SoundOutput sound;
     private Path tapeInput;
     private Path tapeOutput;
     private Path directory;
@@ -99,6 +102,7 @@ public final class Z1013App extends Application {
     @Override
     public void start(final Stage stage) {
         this.stage = stage;
+        this.sound = SoundOutput.open();
         final var commands = new CommandsPanel(this.messages, text -> this.computer.keyboard().type(text),
                 this.surface::requestFocus);
         final var tabs = new TabPane(new Tab(text("sidebar.state"), this.statePanel.node()),
@@ -143,19 +147,23 @@ public final class Z1013App extends Application {
         }.start();
     }
 
-    // The toolbar does not take the focus, so that all keys go to the Z1013
-    private ToolBar toolBar() {
-        this.pauseToggle.setText(text("pause"));
-        this.pauseToggle.setTooltip(new Tooltip(text("pause.tooltip")));
+    /// Builds the toolbar: run control, programs and screenshot, tape, clock rate and the view.
+    ///
+    /// @return the toolbar
+    ToolBar toolBar() {
+        icon(this.pauseToggle, Icons.PAUSE, "pause.tooltip");
+        this.pauseToggle.selectedProperty().addListener((_, _, paused) ->
+                this.pauseToggle.setGraphic((paused ? Icons.PLAY : Icons.PAUSE).create()));
         this.pauseToggle.setOnAction(_ -> pause(this.pauseToggle.isSelected()));
-        this.stepButton.setText(text("step"));
-        this.stepButton.setTooltip(new Tooltip(text("step.tooltip")));
+        icon(this.stepButton, Icons.STEP, "step.tooltip");
         this.stepButton.disableProperty().bind(this.pauseToggle.selectedProperty().not());
         this.stepButton.setOnAction(_ -> step());
-        final var load = new Button(text("program.load"));
+        final var load = icon(new Button(), Icons.LOAD, "program.load");
         load.setOnAction(_ -> loadProgram());
-        final var save = new Button(text("program.save"));
+        final var save = icon(new Button(), Icons.SAVE, "program.save");
         save.setOnAction(_ -> saveProgram());
+        final var screenshot = icon(new Button(), Icons.SCREENSHOT, "screenshot.tooltip");
+        screenshot.setOnAction(_ -> saveScreenshot());
         final var input = new MenuItem(text("tape.input"));
         input.setOnAction(_ -> chooseTapeInput());
         final var output = new MenuItem(text("tape.output"));
@@ -167,45 +175,68 @@ public final class Z1013App extends Application {
             insertTapeInput(null);
             insertTapeOutput(null);
         });
-        final var tape = new MenuButton(text("tape"), null, input, output, new SeparatorMenuItem(), rewind, eject);
-        this.keyboardToggle.setText(text("keyboard"));
+        this.tapeMenu.getItems().setAll(input, output, new SeparatorMenuItem(), rewind, eject);
+        this.tapeMenu.setGraphic(Icons.TAPE.create());
+        this.tapeMenu.setTooltip(new Tooltip(text("tape")));
+        this.tapeMenu.setFocusTraversable(false);
+        updateTapeState();
+        icon(this.keyboardToggle, Icons.KEYBOARD, "keyboard.tooltip");
         this.surface.keyboard().visibleProperty().bind(this.keyboardToggle.selectedProperty());
         this.keyboardToggle.setOnAction(_ ->
                 change(this.settings.withKeyboardVisible(this.keyboardToggle.isSelected())));
-        this.sidebarToggle.setText(text("sidebar"));
+        icon(this.sidebarToggle, Icons.SIDEBAR, "sidebar.tooltip");
         this.sidebarToggle.setOnAction(_ ->
                 change(this.settings.withSidebarVisible(this.sidebarToggle.isSelected())));
-        final var settingsButton = new Button(text("settings"));
+        final var settingsButton = icon(new Button(), Icons.SETTINGS, "settings");
         settingsButton.setOnAction(_ -> {
             final var dialog = new SettingsDialog(this.settings, this.messages);
             themed(dialog);
             dialog.showAndWait().ifPresent(this::change);
         });
-        final var clock = clockControl();
-        for (final var control : new Control[] {this.pauseToggle, this.stepButton, load, save, tape, settingsButton,
-            this.keyboardToggle, this.sidebarToggle}) {
-            control.setFocusTraversable(false);
-        }
-        updateTapeState();
+        final var megahertz = new Label(text("clock.unit"));
+        megahertz.getStyleClass().add("tool-unit");
         final var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        return new ToolBar(this.pauseToggle, this.stepButton, new Separator(), load, save, new Separator(), tape,
-                this.tapeState, new Separator(), clock, spacer, settingsButton, this.keyboardToggle,
-                this.sidebarToggle);
+        return new ToolBar(group(this.pauseToggle, this.stepButton), group(load, save, screenshot),
+                group(this.tapeMenu), group(clockSegments()), megahertz, spacer,
+                group(this.keyboardToggle, this.sidebarToggle, settingsButton));
     }
 
-    // The clock rate as a segmented control; one segment is always selected
-    private HBox clockControl() {
-        final var segments = new HBox();
+    // A button with a symbol only; its text is the tooltip, also for screen readers. The toolbar does
+    // not take the focus, so that all keys go to the Z1013.
+    private <B extends ButtonBase> B icon(final B button, final Icons symbol, final String key) {
+        button.setGraphic(symbol.create());
+        button.setTooltip(new Tooltip(text(key)));
+        button.setAccessibleText(text(key));
+        button.setFocusTraversable(false);
+        return button;
+    }
+
+    // Controls that belong together, joined into one bar with rounded ends
+    private static HBox group(final Control... controls) {
+        for (var index = 0; index < controls.length; index++) {
+            final var position = controls.length == 1 ? "only" : index == 0 ? "first"
+                    : index == controls.length - 1 ? "last" : "middle";
+            controls[index].getStyleClass().add("tool-" + position);
+        }
+        final var group = new HBox(controls);
+        group.getStyleClass().add("tool-group");
+        return group;
+    }
+
+    // The clock rate as segments; one segment is always selected
+    private ToggleButton[] clockSegments() {
         final var rates = ClockRate.values();
+        final var segments = new ToggleButton[rates.length];
         for (var index = 0; index < rates.length; index++) {
             final var rate = rates[index];
-            final var segment = new ToggleButton(text("clock." + rate.name()));
+            final var segment = new ToggleButton(rate == ClockRate.UNLIMITED ? text("clock.UNLIMITED")
+                    : String.valueOf(rate.hertz() / MEGAHERTZ));
             segment.setUserData(rate);
             segment.setToggleGroup(this.clockGroup);
             segment.setFocusTraversable(false);
-            segment.getStyleClass().add(index == 0 ? "left-pill" : index == rates.length - 1 ? "right-pill"
-                    : "center-pill");
+            segment.setTooltip(new Tooltip(text(rate == ClockRate.UNLIMITED ? "settings.unlimited"
+                    : "clock." + rate.name())));
             segment.setOnAction(_ -> {
                 if (segment.isSelected()) {
                     change(this.settings.withClockRate(rate));
@@ -213,9 +244,21 @@ public final class Z1013App extends Application {
                     segment.setSelected(true);
                 }
             });
-            segments.getChildren().add(segment);
+            segments[index] = segment;
         }
         return segments;
+    }
+
+    // Saves the Z1013 screen as it is now, each pixel doubled
+    private void saveScreenshot() {
+        final var picture = this.pixels.clone();
+        final var chooser = fileChooser(text("screenshot.title"));
+        chooser.getExtensionFilters().setAll(new FileChooser.ExtensionFilter(text("screenshot.files"), "*.png"));
+        chooser.setInitialFileName("z1013.png");
+        final var file = chooser.showSaveDialog(this.stage);
+        if (file != null) {
+            writeFile(file.toPath(), Png.encode(picture, Display.SIZE, Display.SIZE, SCREENSHOT_FACTOR), false);
+        }
     }
 
     // Stops or continues the emulation; when it continues, the time paused is not caught up
@@ -393,7 +436,7 @@ public final class Z1013App extends Application {
 
     private void updateTapeState() {
         final var none = text("tape.none");
-        this.tapeState.setText(String.format(text("tape.state"),
+        this.tapeMenu.setText(String.format(text("tape.state"),
                 this.tapeInput == null ? none : this.tapeInput.getFileName(),
                 this.tapeOutput == null ? none : this.tapeOutput.getFileName()));
     }
@@ -457,8 +500,9 @@ public final class Z1013App extends Application {
         return this.messages.getString(key);
     }
 
-    // Keys without a printable character: Ctrl+R (reset), F5 (pause), F10 (step), Enter, the arrows and
-    // Ctrl+letter; with key positions kept, every key that has a place on the Z1013 keyboard
+    // Keys without a printable character: Ctrl+R (reset), F5 (pause), F10 (step), F12 (screenshot),
+    // Enter, the arrows and Ctrl+letter; with key positions kept, every key that has a place on the
+    // Z1013 keyboard
     private void keyPressed(final KeyEvent event) {
         final var keyboard = this.computer.keyboard();
         final var code = event.getCode();
@@ -468,6 +512,8 @@ public final class Z1013App extends Application {
             pause(!this.pauseToggle.isSelected());
         } else if (code == KeyCode.F10) {
             step();
+        } else if (code == KeyCode.F12) {
+            saveScreenshot();
         } else if (editing()) {
             return;
         } else if (positions()) {
@@ -539,10 +585,30 @@ public final class Z1013App extends Application {
             this.measuredCycles += executed;
         }
         this.lastNanos = now;
+        playSound(hertz);
         measure(now);
         showScreen();
         if (this.keyboardToggle.isSelected()) {
             this.surface.keyboard().update();
+        }
+    }
+
+    @Override
+    public void stop() {
+        if (this.sound != null) {
+            this.sound.close();
+        }
+    }
+
+    // The tone of the tape output, at the pitch of the clock rate chosen; silent while paused and
+    // unlimited
+    private void playSound(final long hertz) {
+        final var cycle = this.computer.cpu().cycles();
+        if (this.settings.sound() && hertz > 0 && !this.pauseToggle.isSelected()) {
+            this.sound.play(this.computer.speaker(), cycle, hertz,
+                    (double) this.settings.volume() / Settings.MAX_VOLUME);
+        } else {
+            this.computer.speaker().skip(cycle);
         }
     }
 

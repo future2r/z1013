@@ -8,22 +8,20 @@ monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
 
 ## User interface
 
-Details: [docs/design.md](docs/design.md). Built so far: the work surface (board, screen in its bezel, the
-clickable keyboard with its ribbon cable, reset key), the toolbar (pause and single step, load and save programs, tape files,
-clock rate, settings, keyboard and sidebar on/off), the settings dialog, the sidebar and the status bar, in a light or dark theme
-following the system. Still to come: the screenshot and sound.
-
-The plan is one window, the "workbench":
+Details: [docs/design.md](docs/design.md). The emulator is one window, the "workbench":
 
 - The work surface shows the circuit board, dimmed. The screen and the keyboard lie on it, and the red reset key
   sits where it is on the real board.
 - A collapsible sidebar on the right has two tabs: **State** (registers, flags, disassembly, memory map, PIO) and **Commands**
   (help for the monitor commands; clicking a command types it).
-- The toolbar has pause, single step, load and save programs, a screenshot and the clock rate (1, 2 or 4 MHz or unlimited). It also switches the
-  keyboard and the sidebar on and off.
+- The toolbar shows symbols in groups, their names in the tooltips: pause (F5) and single step (F10); load and save
+  programs and a screenshot of the Z1013 screen as PNG (F12); the tape files; the clock rate (1, 2 or 4 MHz or
+  unlimited); the keyboard and the sidebar on and off, and the settings.
 - Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
   or keep key positions, where F1 to F4 are S1 to S4), the on-screen keyboard, screen colour (white, green, amber),
-  scaling (whole multiples or any size) and glow; later sound. They are kept for the next start.
+  scaling (whole multiples or any size), glow, and sound on or off with its volume. They are kept for the next start.
+- Sound: port B bit 7 of the PIO, the tape output, drives a speaker, as on a Z1013 with an amplifier at the tape
+  socket. Programs make tones with it, and saving without a tape file sounds like the tape signal.
 - The user interface is in English and German and uses a light or dark theme, both following the system. The Z1013 screen
   always stays black.
 
@@ -61,7 +59,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 Render the Z1013 screen after one second of running the monitor as PNG:
 `./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`. With `-Dshots=<directory>` instead, it renders the
-work surface, the status bar, the settings dialog and the tabs of the sidebar in the light and the dark theme.
+work surface, the toolbar, the status bar, the settings dialog and the tabs of the sidebar in the light and the dark theme.
 
 ## Programs and tape
 

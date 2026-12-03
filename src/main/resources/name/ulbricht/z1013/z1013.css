@@ -327,3 +327,46 @@
     -fx-text-fill: -z-muted;
     -fx-padding: 8 0 0 0;
 }
+
+/* Toolbar: groups of buttons joined into one bar, symbols only */
+.tool-group {
+    -fx-spacing: -1;
+}
+
+.tool-group > .button,
+.tool-group > .toggle-button,
+.tool-group > .menu-button {
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-padding: 0 9;
+    -fx-background-radius: 0;
+}
+
+.tool-group > .tool-first {
+    -fx-background-radius: 5 0 0 5;
+}
+
+.tool-group > .tool-last {
+    -fx-background-radius: 0 5 5 0;
+}
+
+.tool-group > .tool-only {
+    -fx-background-radius: 5;
+}
+
+.icon {
+    -fx-fill: -z-text;
+}
+
+.toggle-button:selected .icon {
+    -fx-fill: -z-accent;
+}
+
+.tool-unit {
+    -fx-text-fill: -z-muted;
+    -fx-padding: 0 0 0 2;
+}
+
+.tool-group > .menu-button > .label {
+    -fx-padding: 0 4 0 0;
+}

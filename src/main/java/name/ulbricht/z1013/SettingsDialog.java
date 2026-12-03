@@ -12,18 +12,20 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-/// The settings dialog with the groups monitor (fixed), memory, clock, keyboard input and image. Its
+/// The settings dialog with the groups monitor (fixed), memory, clock, keyboard input, image and sound. Its
 /// result is the settings chosen, or nothing when it is cancelled; Defaults puts the defaults into
 /// the controls without closing it.
 final class SettingsDialog extends Dialog<Settings> {
 
     private static final double GAP = 10;
     private static final double GROUP_GAP = 18;
+    private static final double VOLUME_WIDTH = 200;
 
     private final ResourceBundle messages;
     private final ToggleGroup ramSize = new ToggleGroup();
@@ -33,6 +35,8 @@ final class SettingsDialog extends Dialog<Settings> {
     private final ToggleGroup scaling = new ToggleGroup();
     private final CheckBox keyboardVisible;
     private final CheckBox glow;
+    private final CheckBox sound;
+    private final Slider volume = new Slider(0, Settings.MAX_VOLUME, Settings.DEFAULTS.volume());
 
     /// Creates the dialog.
     ///
@@ -42,6 +46,9 @@ final class SettingsDialog extends Dialog<Settings> {
         this.messages = messages;
         this.keyboardVisible = new CheckBox(text("settings.keyboard.visible"));
         this.glow = new CheckBox(text("settings.glow"));
+        this.sound = new CheckBox(text("settings.sound.on"));
+        this.volume.setPrefWidth(VOLUME_WIDTH);
+        this.volume.disableProperty().bind(this.sound.selectedProperty().not());
 
         final var grid = new GridPane(GROUP_GAP, GAP);
         grid.getStyleClass().add("settings");
@@ -56,6 +63,7 @@ final class SettingsDialog extends Dialog<Settings> {
                 choices(this.phosphor, Phosphor.values(), colour -> text("settings.phosphor." + colour.name())),
                 choices(this.scaling, Scaling.values(), kind -> text("settings.scaling." + kind.name())),
                 this.glow));
+        row(grid, "settings.sound", new HBox(GROUP_GAP, this.sound, new Label(text("settings.volume")), this.volume));
         final var footer = new Label(text("settings.footer"));
         footer.getStyleClass().add("settings-footer");
         grid.add(footer, 0, grid.getRowCount(), 2, 1);
@@ -82,13 +90,16 @@ final class SettingsDialog extends Dialog<Settings> {
         select(this.scaling, settings.scaling());
         this.keyboardVisible.setSelected(settings.keyboardVisible());
         this.glow.setSelected(settings.glow());
+        this.sound.setSelected(settings.sound());
+        this.volume.setValue(settings.volume());
     }
 
     private Settings chosen(final Settings current) {
         return new Settings(selected(this.ramSize, RamSize.class), selected(this.clockRate, ClockRate.class),
                 selected(this.keyboardMode, KeyboardMode.class), this.keyboardVisible.isSelected(),
                 current.sidebarVisible(), selected(this.phosphor, Phosphor.class),
-                selected(this.scaling, Scaling.class), this.glow.isSelected());
+                selected(this.scaling, Scaling.class), this.glow.isSelected(), this.sound.isSelected(),
+                (int) Math.round(this.volume.getValue()));
     }
 
     private void row(final GridPane grid, final String title, final Node content) {

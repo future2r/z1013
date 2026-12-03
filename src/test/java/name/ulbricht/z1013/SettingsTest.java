@@ -25,7 +25,7 @@ final class SettingsTest {
     @Test
     void savedSettingsAreReadBack() {
         final var settings = new Settings(RamSize.SIXTY_FOUR_KB, ClockRate.UNLIMITED, KeyboardMode.POSITIONS,
-                false, false, Phosphor.AMBER, Scaling.INTEGER, true);
+                false, false, Phosphor.AMBER, Scaling.INTEGER, true, false, 80);
         settings.save(this.node);
         assertEquals(settings, Settings.load(this.node));
     }
@@ -39,10 +39,16 @@ final class SettingsTest {
     }
 
     @Test
+    void volumeIsKeptInItsRange() {
+        this.node.putInt("volume", 250);
+        assertEquals(Settings.MAX_VOLUME, Settings.load(this.node).volume());
+    }
+
+    @Test
     void withersChangeOneValue() {
         final var settings = Settings.DEFAULTS.withClockRate(ClockRate.FOUR_MHZ).withKeyboardVisible(false)
                 .withSidebarVisible(false);
         assertEquals(new Settings(RamSize.SIXTEEN_KB, ClockRate.FOUR_MHZ, KeyboardMode.TRANSLATE, false, false,
-                Phosphor.GREEN, Scaling.SMOOTH, false), settings);
+                Phosphor.GREEN, Scaling.SMOOTH, false, true, 50), settings);
     }
 }

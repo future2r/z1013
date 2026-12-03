@@ -14,13 +14,19 @@ import java.util.prefs.Preferences;
 /// @param phosphor the colour of the characters
 /// @param scaling how the screen is scaled
 /// @param glow whether the characters glow
+/// @param sound whether the sound is on
+/// @param volume the volume, 0 to 100
 record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode, boolean keyboardVisible,
-        boolean sidebarVisible, Phosphor phosphor, Scaling scaling, boolean glow) {
+        boolean sidebarVisible, Phosphor phosphor, Scaling scaling, boolean glow,
+        boolean sound, int volume) {
 
     /// The defaults: 16 KB, 2 MHz, translated characters, keyboard and sidebar shown, green, smooth
-    /// scaling, no glow.
+    /// scaling, no glow, sound on at half volume.
     static final Settings DEFAULTS = new Settings(RamSize.SIXTEEN_KB, ClockRate.TWO_MHZ, KeyboardMode.TRANSLATE,
-            true, true, Phosphor.GREEN, Scaling.SMOOTH, false);
+            true, true, Phosphor.GREEN, Scaling.SMOOTH, false, true, 50);
+
+    /// The loudest volume.
+    static final int MAX_VOLUME = 100;
 
     private static final String RAM_SIZE = "ramSize";
     private static final String CLOCK_RATE = "clockRate";
@@ -30,6 +36,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     private static final String PHOSPHOR = "phosphor";
     private static final String SCALING = "scaling";
     private static final String GLOW = "glow";
+    private static final String SOUND = "sound";
+    private static final String VOLUME = "volume";
 
     /// Reads the settings.
     ///
@@ -43,7 +51,9 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
                 node.getBoolean(SIDEBAR_VISIBLE, DEFAULTS.sidebarVisible),
                 read(node, PHOSPHOR, DEFAULTS.phosphor),
                 read(node, SCALING, DEFAULTS.scaling),
-                node.getBoolean(GLOW, DEFAULTS.glow));
+                node.getBoolean(GLOW, DEFAULTS.glow),
+                node.getBoolean(SOUND, DEFAULTS.sound),
+                Math.clamp(node.getInt(VOLUME, DEFAULTS.volume), 0, MAX_VOLUME));
     }
 
     /// Writes the settings.
@@ -58,6 +68,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         node.put(PHOSPHOR, this.phosphor.name());
         node.put(SCALING, this.scaling.name());
         node.putBoolean(GLOW, this.glow);
+        node.putBoolean(SOUND, this.sound);
+        node.putInt(VOLUME, this.volume);
         try {
             node.flush();
         } catch (final BackingStoreException e) {
@@ -71,7 +83,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withClockRate(final ClockRate rate) {
         return new Settings(this.ramSize, rate, this.keyboardMode, this.keyboardVisible, this.sidebarVisible,
-                this.phosphor, this.scaling, this.glow);
+                this.phosphor, this.scaling, this.glow, this.sound, this.volume);
     }
 
     /// Returns these settings with the on-screen keyboard shown or hidden.
@@ -80,7 +92,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withKeyboardVisible(final boolean visible) {
         return new Settings(this.ramSize, this.clockRate, this.keyboardMode, visible, this.sidebarVisible,
-                this.phosphor, this.scaling, this.glow);
+                this.phosphor, this.scaling, this.glow, this.sound, this.volume);
     }
 
     /// Returns these settings with the sidebar shown or hidden.
@@ -89,7 +101,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withSidebarVisible(final boolean visible) {
         return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.keyboardVisible, visible,
-                this.phosphor, this.scaling, this.glow);
+                this.phosphor, this.scaling, this.glow, this.sound, this.volume);
     }
 
     private static <E extends Enum<E>> E read(final Preferences node, final String key, final E fallback) {

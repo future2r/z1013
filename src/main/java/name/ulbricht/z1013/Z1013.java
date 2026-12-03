@@ -30,13 +30,16 @@ final class Z1013 implements Bus {
     private static final int KEYBOARD_COLUMN = 0x08;
     // Nothing is connected to the user port A
     private static final int OPEN = 0xFF;
+    // Port B bit 7: tape output and sound
+    private static final int SOUND = 0x80;
 
     private final byte[] memory = new byte[0x10000];
     private final Cpu cpu = new Cpu(this);
     private final Keyboard keyboard = new Keyboard();
-    // Port B: bits 0–3 keyboard rows; bit 6 tape input, bit 7 tape output (not yet emulated)
+    // Port B: bits 0–3 keyboard rows; bit 6 tape input (not yet emulated), bit 7 tape output and sound
     private final Pio pio = new Pio(() -> OPEN, this.keyboard::rows);
     private final Tape tape = new Tape();
+    private final Speaker speaker = new Speaker();
     private RamSize ramSize;
     private RamSize nextRamSize;
 
@@ -56,6 +59,7 @@ final class Z1013 implements Bus {
         this.cpu.reset();
         this.cpu.setPc(MONITOR);
         this.pio.reset();
+        updateSpeaker();
     }
 
     /// Returns the keyboard.
@@ -91,6 +95,13 @@ final class Z1013 implements Bus {
     /// @param size the new RAM size
     void setRamSize(final RamSize size) {
         this.nextRamSize = size;
+    }
+
+    /// Returns the speaker on the tape output.
+    ///
+    /// @return the speaker
+    Speaker speaker() {
+        return this.speaker;
     }
 
     /// Returns the CPU, for the state display and the debugger.
@@ -215,9 +226,16 @@ final class Z1013 implements Bus {
         final var number = port & 0xFF;
         if (number <= PIO_LAST_PORT) {
             this.pio.write(number, value);
+            if (number >= 2) {
+                updateSpeaker();
+            }
         } else if (number == KEYBOARD_COLUMN) {
             this.keyboard.selectColumn(value);
         }
+    }
+
+    private void updateSpeaker() {
+        this.speaker.set(this.cpu.cycles(), (this.pio.b().pins() & SOUND) != 0);
     }
 
     // Writable memory: the RAM and the video RAM
