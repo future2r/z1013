@@ -65,6 +65,7 @@ public final class Z1013App extends Application {
     private static final int SCREENSHOT_FACTOR = 2;
     private static final double PERCENT = 100;
     private static final Preferences PREFERENCES = Preferences.userRoot().node("name/ulbricht/z1013/settings");
+    private static final Preferences FILES = Preferences.userRoot().node("name/ulbricht/z1013/files");
     private static final String STYLESHEET = Objects.requireNonNull(Z1013App.class.getResource("z1013.css"))
             .toExternalForm();
 
@@ -94,7 +95,8 @@ public final class Z1013App extends Application {
     private SoundOutput sound;
     private Path tapeInput;
     private Path tapeOutput;
-    private Path directory;
+    // The file dialogs open in the examples until a file is used, then where the last one was
+    private final Folders folders = new Folders(FILES, Examples.directory());
     private long lastNanos = -1;
     private double cycleBudget;
 
@@ -501,16 +503,14 @@ public final class Z1013App extends Application {
         chooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter(text("program.files"), "*.z80"),
                 new FileChooser.ExtensionFilter(text("program.rawFiles"), "*.bin"),
                 new FileChooser.ExtensionFilter(text("program.allFiles"), "*.*"));
-        if (this.directory != null && Files.isDirectory(this.directory)) {
-            chooser.setInitialDirectory(this.directory.toFile());
-        }
+        this.folders.initial().ifPresent(folder -> chooser.setInitialDirectory(folder.toFile()));
         return chooser;
     }
 
     private byte[] readFile(final Path file) {
         try {
             final var bytes = Files.readAllBytes(file);
-            this.directory = file.toAbsolutePath().getParent();
+            this.folders.used(file);
             return bytes;
         } catch (final IOException e) {
             showError(String.format(text("error.read"), file, e.getMessage()));
@@ -525,7 +525,7 @@ public final class Z1013App extends Application {
             } else {
                 Files.write(file, bytes);
             }
-            this.directory = file.toAbsolutePath().getParent();
+            this.folders.used(file);
             return true;
         } catch (final IOException e) {
             showError(String.format(text("error.write"), file, e.getMessage()));

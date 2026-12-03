@@ -92,6 +92,56 @@ the interpreter (`Z1013 BASIC 3K`, start `J 100` once to initialise it), go back
 monitor with reset, load the BASIC program, then restart the interpreter with `J 103`, which
 keeps the program.
 
+## Examples
+
+The folder `examples` comes with the application; the file dialogs open there at first, later in the
+folder of the file last loaded or saved, also after a restart. In the package it lies next to
+`Z1013.exe` on Windows, in `lib` on Linux and in `Contents` on macOS.
+
+| File | Contents |
+|---|---|
+| `machine-code/Basic 3K.z80` | 3K BASIC interpreter, 0100–0BFF, start `J 100`, restart keeping the program `J 103`, type `C` (manual part II B, program cassette M 0111) |
+| `machine-code/KC Basic 10K.z80` | KC-BASIC, the 10K BASIC of the KC 85/1 adapted to the Z1013, 0100–2AFF, start `J 300` and Enter at `MEMORY SIZE?`, restart keeping the program `J 302`, type `C` (program cassette M 0111); see below |
+| `machine-code/Reassembler.z80` | Reassembler 1.02, 3600–3FEF, start `J 3600`; type the first and last address and an origin (`0` for none), such as `F000 F0FF 0`; each Enter shows the next instruction, S4 and K end it (manual part II B) |
+| `machine-code/Musikmodul.z80` | Plays the folk song "Kein schöner Land", 0100–025F, start `J 103` at 2 MHz, `J 100` at 1 MHz (manual part II B) |
+| `machine-code/Orgel.z80` | Organ: the eight keys of the bottom row, S1 to Ent, play eight notes while held; S4 and K together end it; 0300–0350, start `J 300` (manual part II B) |
+| `machine-code/Sirene.z80` | Siren, 0380–03CF, start `J 380`; hold S4 and K together to end it (manual part II B) |
+| `machine-code/Zählermodul.z80` | Frequency counter for the tape input, up to 12 kHz, 3C00–3E90, start `J 3C00`; Enter shows the instructions, another key the frequency (manual part II B) |
+| `machine-code/Ohne Fleiß kein Preis.z80` | "Ohne Fleiß kein Preis", the sliding puzzle with 15 tiles, 0100–0360, start `J 100`; `U`, ←, → and space move a tile into the free field (up, left, right, down), `S` starts again, `N` sets the move counter to 0, S4 and K end it (manual part II B) |
+| `machine-code/Mazogs.z80` | Mazogs, a maze adventure with monsters, 0400–1FFF, start `J 400`, type `C` (from a Z1013 software archive); keys ←, →, `U` and space or `W`, `S`, `H` and `J`, `V` view, `Y` situation report |
+| `basic-3k/Adressen und Telefon.z80` | Address and telephone list for up to 80 entries, saved on tape; `J` at the start begins a new list, Enter keeps the one in memory |
+| `basic-3k/Begriffe raten.z80` | Guessing words: a game master types words or sayings, the players guess them letter by letter |
+| `basic-3k/Zahlen raten.z80` | Guessing a random number up to a limit of at most 32767 |
+| `basic-3k/Mathe Übung.z80` | Sums in the four basic operations at four levels; ends after 25 mistakes |
+| `basic-3k/Balkendiagramm.z80` | Bar chart of five values with a title, names and a unit |
+| `basic-3k/Turm von Hanoi.z80` | Tower of Hanoi: move the tower from place 1 to place 3 |
+| `basic-3k/Mastermind.z80` | Mastermind with a four-digit number |
+| `basic-3k/23 Streichhölzer.z80` | 23 matches: each takes 1, 2 or 3, whoever takes the last one loses |
+| `basic-3k/Squares.z80` | Squares 0 to 20, saved with `CSAVE` from the 3K BASIC |
+| `basic-kc/Mondlandung.wav` | Moon landing for KC-BASIC, the tape signal for 2 MHz, saved as `MOND` (program cassette M 0111); `RUN`, then Enter, `J` explains the game |
+
+The programs marked "manual part II B" are printed in part II B of the Robotron manual for the
+Z1013; the BASIC programs in `basic-3k`, apart from Squares, are on the Robotron program cassette
+M 0111 as well. Their texts are in German.
+
+`machine-code` holds machine code programs in the Headersave format: open them with **Load
+program …** and run them with **Start**. `basic-3k` holds programs for the 3K BASIC as `CSAVE`
+writes them: load and start the 3K BASIC first, choose the program under **Tape** for `L`, then
+type `CLOAD` and `RUN`.
+
+KC-BASIC reads the keyboard itself and misses a key struck right after another; type at an even
+pace. It saves and loads with tape routines of its own in the format of the KC 85/1, not through
+the monitor, so `CSAVE` and `CLOAD` work only with WAV files, recorded at the clock rate they are
+played at; a Headersave or other tape file chosen for `S` stays empty. It cannot load programs of
+the 3K BASIC: they are saved in the monitor's format, and the two BASICs store programs
+differently. `basic-kc` holds such recordings: start KC-BASIC, type `CLOAD "MOND"` and Enter,
+press Enter again (on the original, when the tone sounds), then choose the WAV file under
+**Tape** for `L`; it plays for about 45 seconds until `OK`.
+
+Mondlandung was restored from a damaged copy whose last block was missing: the last line
+(`GOTO 1280`, numbered 1520 here) comes from another copy of the program, the end mark from what
+KC-BASIC writes itself.
+
 ## ROMs
 
 `src/main/resources/name/ulbricht/z1013` contains the two ROMs of the original:
