@@ -86,7 +86,8 @@ final class ScreenshotTest {
                     snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                             Path.of(directory, "surface-" + theme + ".png"));
                     // After the work surface, so that the screen has its size
-                    status.update(1_998_000, 60);
+                    // Running in the light theme, paused in the dark one
+                    status.update(dark ? 0 : 1_998_000, 60, dark);
                     snapshot(status.node(), dark, STATUS_WIDTH, STATUS_HEIGHT,
                             Path.of(directory, "status-" + theme + ".png"));
                     // The dialog pane gets the theme itself, as in the application

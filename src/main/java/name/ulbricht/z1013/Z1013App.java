@@ -31,6 +31,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
@@ -76,6 +77,8 @@ public final class Z1013App extends Application {
     private final ToggleButton keyboardToggle = new ToggleButton();
     private final ToggleButton sidebarToggle = new ToggleButton();
     private final ToggleGroup clockGroup = new ToggleGroup();
+    private final ToggleButton pauseToggle = new ToggleButton();
+    private final Button stepButton = new Button();
     private long measureStart = -1;
     private long measuredCycles;
     private int measuredFrames;
@@ -142,6 +145,13 @@ public final class Z1013App extends Application {
 
     // The toolbar does not take the focus, so that all keys go to the Z1013
     private ToolBar toolBar() {
+        this.pauseToggle.setText(text("pause"));
+        this.pauseToggle.setTooltip(new Tooltip(text("pause.tooltip")));
+        this.pauseToggle.setOnAction(_ -> pause(this.pauseToggle.isSelected()));
+        this.stepButton.setText(text("step"));
+        this.stepButton.setTooltip(new Tooltip(text("step.tooltip")));
+        this.stepButton.disableProperty().bind(this.pauseToggle.selectedProperty().not());
+        this.stepButton.setOnAction(_ -> step());
         final var load = new Button(text("program.load"));
         load.setOnAction(_ -> loadProgram());
         final var save = new Button(text("program.save"));
@@ -172,15 +182,16 @@ public final class Z1013App extends Application {
             dialog.showAndWait().ifPresent(this::change);
         });
         final var clock = clockControl();
-        for (final var control : new Control[] {load, save, tape, settingsButton, this.keyboardToggle,
-            this.sidebarToggle}) {
+        for (final var control : new Control[] {this.pauseToggle, this.stepButton, load, save, tape, settingsButton,
+            this.keyboardToggle, this.sidebarToggle}) {
             control.setFocusTraversable(false);
         }
         updateTapeState();
         final var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        return new ToolBar(load, save, new Separator(), tape, this.tapeState, new Separator(), clock, spacer,
-                settingsButton, this.keyboardToggle, this.sidebarToggle);
+        return new ToolBar(this.pauseToggle, this.stepButton, new Separator(), load, save, new Separator(), tape,
+                this.tapeState, new Separator(), clock, spacer, settingsButton, this.keyboardToggle,
+                this.sidebarToggle);
     }
 
     // The clock rate as a segmented control; one segment is always selected
@@ -205,6 +216,23 @@ public final class Z1013App extends Application {
             segments.getChildren().add(segment);
         }
         return segments;
+    }
+
+    // Stops or continues the emulation; when it continues, the time paused is not caught up
+    private void pause(final boolean paused) {
+        this.pauseToggle.setSelected(paused);
+        this.lastNanos = -1;
+        this.cycleBudget = 0;
+        showState();
+    }
+
+    // One instruction while paused (with the interrupt it may take), shown at once
+    private void step() {
+        if (this.pauseToggle.isSelected()) {
+            this.computer.run(1);
+            showScreen();
+            showState();
+        }
     }
 
     // Takes new settings: shows them and stores them
@@ -429,13 +457,17 @@ public final class Z1013App extends Application {
         return this.messages.getString(key);
     }
 
-    // Keys without a printable character: Enter, the arrows, Ctrl+R (reset) and Ctrl+letter; with key
-    // positions kept, every key that has a place on the Z1013 keyboard
+    // Keys without a printable character: Ctrl+R (reset), F5 (pause), F10 (step), Enter, the arrows and
+    // Ctrl+letter; with key positions kept, every key that has a place on the Z1013 keyboard
     private void keyPressed(final KeyEvent event) {
         final var keyboard = this.computer.keyboard();
         final var code = event.getCode();
         if (event.isShortcutDown() && code == KeyCode.R) {
             reset();
+        } else if (code == KeyCode.F5) {
+            pause(!this.pauseToggle.isSelected());
+        } else if (code == KeyCode.F10) {
+            step();
         } else if (editing()) {
             return;
         } else if (positions()) {
@@ -492,7 +524,9 @@ public final class Z1013App extends Application {
     // Runs the computer for the time since the last frame and shows the screen
     private void frame(final long now) {
         final var hertz = this.settings.clockRate().hertz();
-        if (hertz == 0) {
+        if (this.pauseToggle.isSelected()) {
+            this.cycleBudget = 0;
+        } else if (hertz == 0) {
             final var start = System.nanoTime();
             do {
                 this.measuredCycles += this.computer.run(UNLIMITED_SLICE);
@@ -506,12 +540,16 @@ public final class Z1013App extends Application {
         }
         this.lastNanos = now;
         measure(now);
-        this.computer.copyVideoRam(this.videoRam);
-        this.display.render(this.videoRam, this.pixels, this.settings.phosphor());
-        this.surface.screen().show(this.pixels);
+        showScreen();
         if (this.keyboardToggle.isSelected()) {
             this.surface.keyboard().update();
         }
+    }
+
+    private void showScreen() {
+        this.computer.copyVideoRam(this.videoRam);
+        this.display.render(this.videoRam, this.pixels, this.settings.phosphor());
+        this.surface.screen().show(this.pixels);
     }
 
     // The reset key: the typed text is dropped as well
@@ -536,10 +574,14 @@ public final class Z1013App extends Application {
         }
         if (now - this.lastStateUpdate >= STATE_INTERVAL_NANOS) {
             this.lastStateUpdate = now;
-            this.statusBar.update(this.clockHz, this.framesPerSecond);
-            if (this.sidebarToggle.isSelected()) {
-                this.statePanel.update(this.clockHz, this.framesPerSecond);
-            }
+            showState();
+        }
+    }
+
+    private void showState() {
+        this.statusBar.update(this.clockHz, this.framesPerSecond, this.pauseToggle.isSelected());
+        if (this.sidebarToggle.isSelected()) {
+            this.statePanel.update(this.clockHz, this.framesPerSecond);
         }
     }
 }

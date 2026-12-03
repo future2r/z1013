@@ -167,4 +167,14 @@ final class Z1013Test {
         assertEquals(Z1013.MONITOR, this.computer.cpu().pc());
         assertEquals(0x78, this.computer.read(0x1000));
     }
+
+    @Test
+    void runForOneCycleExecutesOneInstruction() {
+        final var before = this.computer.cpu().cycles();
+        final var executed = this.computer.run(1);
+        // The single step: one instruction of 4 to 23 cycles, and the program counter moved on
+        assertEquals(executed, this.computer.cpu().cycles() - before);
+        assertTrue(executed >= 4 && executed <= 23, "cycles " + executed);
+        assertTrue(this.computer.cpu().pc() != Z1013.MONITOR);
+    }
 }

@@ -31,7 +31,7 @@ Rejected:
 From top to bottom:
 
 1. **Toolbar:**
-   - Pause, Step
+   - Pause (F5), Step (F10, one instruction while paused; the State tab and the screen follow at once)
    - Load program …, Save program …, Screenshot
    - Tape menu: file for `L`, file for `S`, rewind the file for `L`, remove both; next to it the
      chosen files ("cassette" when none is chosen and the monitor uses the real tape signal)
@@ -43,7 +43,7 @@ From top to bottom:
    - the ribbon cable from X2 to the keyboard
    - the reset key with the label RESET
    - the sidebar, 420 px wide, on the right
-3. **Status bar:** run state, effective clock rate and speed in percent of the original 2 MHz, frames per second, RAM
+3. **Status bar:** run state (running, paused, halted), effective clock rate and speed in percent of the original 2 MHz, frames per second, RAM
    size and monitor, keyboard input, scaling.
 
 ## Sidebar

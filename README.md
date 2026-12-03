@@ -9,9 +9,9 @@ monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
 ## User interface
 
 Details: [docs/design.md](docs/design.md). Built so far: the work surface (board, screen in its bezel, the
-clickable keyboard with its ribbon cable, reset key), the toolbar (load and save programs, tape files, clock rate,
-settings, keyboard and sidebar on/off), the settings dialog, the sidebar and the status bar, in a light or dark theme
-following the system. Still to come: pause and single step, the screenshot and sound.
+clickable keyboard with its ribbon cable, reset key), the toolbar (pause and single step, load and save programs, tape files,
+clock rate, settings, keyboard and sidebar on/off), the settings dialog, the sidebar and the status bar, in a light or dark theme
+following the system. Still to come: the screenshot and sound.
 
 The plan is one window, the "workbench":
 

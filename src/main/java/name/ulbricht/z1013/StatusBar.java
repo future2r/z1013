@@ -51,7 +51,7 @@ final class StatusBar {
                 this.scale);
         this.node.getStyleClass().add("status-bar");
         showKeyboardMode(KeyboardMode.TRANSLATE);
-        update(0, 0);
+        update(0, 0, false);
     }
 
     /// Returns the node to show.
@@ -65,10 +65,11 @@ final class StatusBar {
     ///
     /// @param clockHz the clock rate measured over the last second
     /// @param framesPerSecond the frames shown over the last second
-    void update(final double clockHz, final double framesPerSecond) {
+    /// @param paused whether the emulation is paused
+    void update(final double clockHz, final double framesPerSecond, final boolean paused) {
         final var halted = this.computer.cpu().halted();
-        this.runState.setText(text(halted ? "status.halted" : "status.running"));
-        this.runState.pseudoClassStateChanged(HALTED, halted);
+        this.runState.setText(text(paused ? "status.paused" : halted ? "status.halted" : "status.running"));
+        this.runState.pseudoClassStateChanged(HALTED, paused || halted);
         this.clock.setText(String.format(text("status.clock"), clockHz / MEGA,
                 clockHz / ClockRate.ORIGINAL_HZ * PERCENT));
         this.frames.setText(String.format(text("status.frames"), framesPerSecond));

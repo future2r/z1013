@@ -77,6 +77,9 @@ build and ROMs: `README.md`.
   has the focus, the keys belong to it, not to the Z1013.
 - `StatusBar` (run state, measured clock and speed in percent of 2 MHz, frames per second, RAM and
   monitor, keyboard input, screen scale) is refreshed ten times a second, always.
+- Pause (F5) stops running the computer in `frame()`; Step (F10, only while paused) is
+  `Z1013.run(1)`, one instruction plus an interrupt it accepts, and shows screen and state at once.
+  The time paused is not caught up.
 - `Settings` is a record (RAM size, `ClockRate`, `KeyboardMode`, keyboard and sidebar shown,
   `Phosphor`, `Scaling`, glow) stored in the preferences node `name/ulbricht/z1013/settings`;
   unknown values fall back to the defaults. `SettingsDialog` edits it, the toolbar changes the
