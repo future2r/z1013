@@ -62,11 +62,12 @@ public final class Z1013App extends Application {
     private final Display display = new Display(Rom.charset());
     private final byte[] videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
     private final int[] pixels = new int[Display.SIZE * Display.SIZE];
-    private final WorkSurface surface = new WorkSurface(this::reset);
     private final Phosphor phosphor = Phosphor.GREEN;
     private final ResourceBundle messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
+    private final WorkSurface surface = new WorkSurface(this::reset, this.computer.keyboard(), this.messages);
     private final Label tapeState = new Label();
     private final StatePanel statePanel = new StatePanel(this.computer, this.messages);
+    private final ToggleButton keyboardToggle = new ToggleButton();
     private final ToggleButton sidebarToggle = new ToggleButton();
     private long measureStart = -1;
     private long measuredCycles;
@@ -141,15 +142,19 @@ public final class Z1013App extends Application {
             insertTapeOutput(null);
         });
         final var tape = new MenuButton(text("tape"), null, input, output, new SeparatorMenuItem(), rewind, eject);
+        this.keyboardToggle.setText(text("keyboard"));
+        this.keyboardToggle.setSelected(true);
+        this.surface.keyboard().visibleProperty().bind(this.keyboardToggle.selectedProperty());
         this.sidebarToggle.setText(text("sidebar"));
         this.sidebarToggle.setSelected(true);
-        for (final var control : new Control[] {load, save, tape, this.sidebarToggle}) {
+        for (final var control : new Control[] {load, save, tape, this.keyboardToggle, this.sidebarToggle}) {
             control.setFocusTraversable(false);
         }
         updateTapeState();
         final var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        return new ToolBar(load, save, new Separator(), tape, this.tapeState, spacer, this.sidebarToggle);
+        return new ToolBar(load, save, new Separator(), tape, this.tapeState, spacer, this.keyboardToggle,
+                this.sidebarToggle);
     }
 
     private void applyTheme(final Node node) {
@@ -406,6 +411,9 @@ public final class Z1013App extends Application {
         this.computer.copyVideoRam(this.videoRam);
         this.display.render(this.videoRam, this.pixels, this.phosphor);
         this.surface.screen().show(this.pixels);
+        if (this.keyboardToggle.isSelected()) {
+            this.surface.keyboard().update();
+        }
     }
 
     // The reset key: the typed text is dropped as well

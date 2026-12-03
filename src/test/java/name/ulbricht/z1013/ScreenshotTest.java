@@ -70,7 +70,7 @@ final class ScreenshotTest {
                 final var state = new StatePanel(computer, messages);
                 state.update(2_000_000, 60);
                 final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
-                final var surface = new WorkSurface(() -> { });
+                final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
                 surface.screen().show(screen(computer));
                 for (final var dark : new boolean[] {false, true}) {
                     final var theme = dark ? "dark" : "light";
@@ -83,6 +83,12 @@ final class ScreenshotTest {
                 }
                 snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
                         WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
+                // The S1 layer selected and a key held down
+                surface.keyboard().click(Keyboard.S1);
+                computer.keyboard().set(Keyboard.ENTER, true);
+                surface.keyboard().update();
+                snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
+                        Path.of(directory, "surface-layer.png"));
                 done.complete(null);
             } catch (final IOException | RuntimeException e) {
                 done.completeExceptionally(e);

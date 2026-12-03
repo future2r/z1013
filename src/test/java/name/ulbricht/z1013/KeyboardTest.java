@@ -115,6 +115,21 @@ final class KeyboardTest {
     }
 
     @Test
+    void strikeQueuesAStrokeAfterTypedText() {
+        this.keyboard.type("A");
+        this.keyboard.strike(Keyboard.S1, 0);
+        assertEquals(List.of(), this.keyboard.pressedKeys());
+        this.keyboard.tick(1);
+        assertEquals(List.of(1), this.keyboard.pressedKeys());
+        this.keyboard.tick(80_000);
+        this.keyboard.tick(80_000);
+        this.keyboard.tick(1);
+        assertEquals(List.of(Keyboard.S1), this.keyboard.pressedKeys());
+        this.keyboard.tick(40_000);
+        assertEquals(List.of(0, Keyboard.S1), this.keyboard.pressedKeys());
+    }
+
+    @Test
     void clearForgetsTypedText() {
         this.keyboard.set(Keyboard.S1, true);
         this.keyboard.type("ABC");

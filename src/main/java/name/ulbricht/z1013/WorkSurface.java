@@ -1,5 +1,7 @@
 package name.ulbricht.z1013;
 
+import java.util.ResourceBundle;
+
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
@@ -8,10 +10,11 @@ import javafx.scene.control.Label;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.transform.Rotate;
 
-/// The work surface: the board, dimmed, with the screen in its bezel over the HF modulator and
-/// the red reset key at its real place. Everything keeps the proportions of the design and
-/// scales with the space available.
+/// The work surface: the board, dimmed, with the screen in its bezel over the HF modulator, the
+/// keyboard with its ribbon cable to connector X2 and the red reset key at its real place.
+/// Everything keeps the proportions of the design and scales with the space available.
 final class WorkSurface extends Region {
 
     /// Size of the design in pixels.
@@ -26,6 +29,16 @@ final class WorkSurface extends Region {
     private static final double BEZEL_Y = 50;
     private static final double BEZEL_SIZE = 470;
     private static final double BEZEL_PADDING = 12;
+    private static final double KEYBOARD_X = 410;
+    private static final double KEYBOARD_Y = 650;
+    private static final double KEYBOARD_WIDTH = 620;
+    // The ribbon cable runs from connector X2 under the keyboard
+    private static final double CABLE_X = 70;
+    private static final double CABLE_Y = 626;
+    private static final double CABLE_LENGTH = 346;
+    private static final double CABLE_WIDTH = 22;
+    private static final double CABLE_ANGLE = 10.5;
+    private static final double WIRE = 4;
     private static final double KEY_INSET = 8;
     private static final double LABEL_GAP = 13;
     private static final double LABEL_SIZE = 12;
@@ -38,20 +51,29 @@ final class WorkSurface extends Region {
     private final StackPane bezel = new StackPane(this.screen);
     private final Button resetKey = new Button();
     private final Label resetLabel = new Label("RESET");
+    private final Region cable = new Region();
+    private final Rotate cableAngle = new Rotate(CABLE_ANGLE);
+    private final KeyboardView keyboard;
 
     /// Creates the work surface.
     ///
     /// @param reset presses the reset key of the Z1013
-    WorkSurface(final Runnable reset) {
+    /// @param keyboard the keyboard of the Z1013
+    /// @param messages the texts of the user interface
+    WorkSurface(final Runnable reset, final Keyboard keyboard, final ResourceBundle messages) {
         getStyleClass().add("work-surface");
         this.board.setEffect(new ColorAdjust(0, DIM_SATURATION, DIM_BRIGHTNESS, 0));
+        this.keyboard = new KeyboardView(keyboard, messages);
+        this.cable.getStyleClass().add("ribbon-cable");
+        this.cable.getTransforms().add(this.cableAngle);
+        this.cable.visibleProperty().bind(this.keyboard.visibleProperty());
         this.bezel.getStyleClass().add("bezel");
         this.resetKey.getStyleClass().add("reset-key");
         this.resetKey.setFocusTraversable(false);
         this.resetKey.setOnAction(_ -> reset.run());
         this.resetLabel.getStyleClass().add("reset-label");
         this.resetLabel.setMouseTransparent(true);
-        getChildren().addAll(this.board, this.bezel, this.resetKey, this.resetLabel);
+        getChildren().addAll(this.board, this.cable, this.bezel, this.keyboard, this.resetKey, this.resetLabel);
         // A click on the surface takes the keyboard focus back, e.g. from the command search
         setOnMousePressed(_ -> requestFocus());
     }
@@ -61,6 +83,13 @@ final class WorkSurface extends Region {
     /// @return the view of the Z1013 screen
     ScreenView screen() {
         return this.screen;
+    }
+
+    /// Returns the on-screen keyboard.
+    ///
+    /// @return the keyboard lying on the board
+    KeyboardView keyboard() {
+        return this.keyboard;
     }
 
     @Override
@@ -86,6 +115,16 @@ final class WorkSurface extends Region {
         this.bezel.setPadding(new Insets(BEZEL_PADDING * scale));
         this.bezel.resizeRelocate(snapPositionX(left + BEZEL_X * scale), snapPositionY(top + BEZEL_Y * scale),
                 snapSizeX(bezelSize), snapSizeY(bezelSize));
+
+        final var cableWidth = CABLE_WIDTH * scale;
+        restyle(this.cable, "-fx-background-color: linear-gradient(from 0px 0px to 0px " + WIRE * scale
+                + "px, repeat, #d9d9d2 75%, #a8a8a0 75%);");
+        this.cable.resizeRelocate(left + CABLE_X * scale, top + CABLE_Y * scale, CABLE_LENGTH * scale, cableWidth);
+        this.cableAngle.setPivotY(cableWidth / 2);
+
+        final var keyboardWidth = snapSizeX(KEYBOARD_WIDTH * scale);
+        this.keyboard.resizeRelocate(snapPositionX(left + KEYBOARD_X * scale), snapPositionY(top + KEYBOARD_Y * scale),
+                keyboardWidth, snapSizeY(this.keyboard.prefHeight(keyboardWidth)));
 
         final var boardScale = boardWidth / Board.PLAN_WIDTH;
         final var key = Board.RESET;

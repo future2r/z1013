@@ -63,6 +63,76 @@
     -fx-text-fill: -z-text;
 }
 
+/* The keyboard is a physical part, the same in both themes. All sizes are in em: the keyboard
+   sets its font size to one percent of its width. */
+.keyboard {
+    -fx-background-color: #3a3f46, #2b2f34;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 2.25em, 2.1em;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 40, 0, 0, 18);
+}
+
+.key {
+    -fx-background-color: #0f4f4d, #155956, #1b6e6b;
+    -fx-background-insets: 0, 1, 1 1 0.5em 1;
+    -fx-background-radius: 1.3em, 1.2em, 1.2em;
+    -fx-padding: 0.9em 1.1em;
+    -fx-cursor: hand;
+}
+
+.key:down {
+    -fx-background-color: #0b3d3b, #0f4f4d, #145b58;
+    -fx-background-insets: 0, 1, 0.4em 1 1 1;
+}
+
+.key:active {
+    -fx-background-color: #ffffff, #2e9690, #3fb8b0;
+}
+
+.key .label {
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+}
+
+.key-main {
+    -fx-font-size: 3.6em;
+    -fx-text-fill: #ffffff;
+}
+
+.key-main:small {
+    -fx-font-size: 2.2em;
+}
+
+.key-function .key-main {
+    -fx-font-size: 3.2em;
+}
+
+.key-main:dim {
+    -fx-opacity: 0.45;
+}
+
+.key-corner {
+    -fx-font-size: 1.9em;
+    -fx-text-fill: #cfeeed;
+}
+
+.key .key-corner:active {
+    -fx-text-fill: #ffffff;
+    -fx-background-color: #0d3f3d;
+    -fx-background-radius: 0.2em;
+    -fx-padding: 0 0.2em;
+}
+
+.keyboard-hint {
+    -fx-font-size: 1.7em;
+    -fx-text-fill: #c9d1d9;
+}
+
+.ribbon-cable {
+    -fx-background-radius: 3;
+    -fx-opacity: 0.9;
+}
+
 .sidebar {
     -fx-pref-width: 420;
 }

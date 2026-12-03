@@ -58,11 +58,15 @@ build and ROMs: `README.md`.
 - Look at the user interface without opening a window: `mvnw test -Dtest=ScreenshotTest
   -Dscreenshot=<file>` writes the Z1013 screen after one second of monitor as PNG;
   `-Dshots=<directory>` writes the work surface (`surface-light.png`, `surface-dark.png`,
-  `surface-small.png` at 60 %) and the sidebar tabs (`state-…`, `commands-…`). Check visible
+  `surface-small.png` at 60 %, `surface-layer.png` with S1 selected and Enter down) and the sidebar tabs (`state-…`, `commands-…`). Check visible
   changes with it.
 - Work surface: `WorkSurface` scales a design of 1060 × 976 to the space available; `Board` draws
   the assembly plan (plan coordinates, 975 × 905) on a canvas, dimmed with a `ColorAdjust`; the
-  screen sits in a bezel over the HF modulator, the reset key at its plan position.
+  screen sits in a bezel over the HF modulator, the reset key at its plan position, the
+  `KeyboardView` at the bottom right with a ribbon cable to X2. The keyboard sets its font size to
+  1 % of its width and its CSS uses `em` throughout, so it scales as one piece. A click on S1–S4
+  selects a layer (until clicked again); other clicks go to `Keyboard.strike`, so they queue
+  after typed text and use the same timing.
   `ScreenView` enlarges the 256 × 256 pixels pixel by pixel to the next whole multiple of 256 and
   then scales down smoothly, so every Z1013 pixel keeps the same size.
 - Sidebar: `StatePanel` (registers, flags, `Disassembler` around PC, memory map, PIO and

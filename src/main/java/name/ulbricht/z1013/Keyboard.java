@@ -92,6 +92,14 @@ final class Keyboard {
         }
     }
 
+    /// Strikes one or two keys as one stroke, after the text and strokes still waiting, as a click
+    /// on the on-screen keyboard does.
+    ///
+    /// @param keys a key, or a shift key and a key
+    void strike(final int... keys) {
+        this.strokes.add(keys.clone());
+    }
+
     /// Returns whether typed text is still waiting or being typed.
     ///
     /// @return `true` while typing
