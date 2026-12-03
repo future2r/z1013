@@ -21,8 +21,10 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
   programs and a screenshot of the Z1013 screen as PNG (F12); the tape files; the clock rate (1, 2 or 4 MHz or
   unlimited); the keyboard and the sidebar on and off, and the settings.
 - Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
-  or keep key positions, where F1 to F4 are S1 to S4), the on-screen keyboard, screen colour (white, green, amber),
-  scaling (whole multiples or any size), glow, and sound on or off with its volume. They are kept for the next start.
+  or keep key positions, where F1 to F4 are S1 to S4; translated characters follow the monitor's key table, so digits
+  also work where a program changes it, as the 3K BASIC does for `INPUT`), the on-screen keyboard, screen colour
+  (white, green, amber), scaling (whole multiples or any size), glow, and sound on or off with its volume. They are
+  kept for the next start.
 - Sound: port B bit 7 of the PIO, the tape output, drives a speaker, as on a Z1013 with an amplifier at the tape
   socket. Programs make tones with it, and saving without a tape file sounds like the tape signal.
 - The user interface is in English and German and uses a light or dark theme, both following the system. The Z1013 screen

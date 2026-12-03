@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Queue;
+import java.util.function.IntUnaryOperator;
 
 /// The original foil keyboard: 8 columns of 4 keys.
 ///
@@ -27,6 +28,12 @@ import java.util.Queue;
 /// debouncing. A shift key goes down first, as a person types: the monitor scans the columns
 /// one after the other and would otherwise see the key without its shift. The timing counts
 /// clock cycles, so it does not depend on the speed of the emulation.
+///
+/// The monitor finds the character of a key in a table in RAM, three base codes (rows 0–2) for
+/// each shift key and for no shift key. Programs may rearrange it: the 3K BASIC swaps the
+/// digits and the letters `H–W` for `INPUT`, so that digits need no shift key. Typed text
+/// therefore looks up the keys of each character in that table when its stroke begins, and
+/// uses the monitor's normal layout when the table does not hold the monitor's codes.
 final class Keyboard {
 
     /// Number of keys.
@@ -56,13 +63,37 @@ final class Keyboard {
     private static final String[] ROW_THREE = {"S1", "S2", "S3", "S4", "←", "SP", "→", "ENT"};
     private static final int ROWS = 4;
     private static final int COLUMNS = 8;
+    private static final int CHARACTER_ROWS = 3;
 
+    // The monitor's key table in RAM: the address of the base codes of rows 0–2 for no shift
+    // key and S1 to S4, and the codes the monitor puts there at its start
+    private static final int[] SHIFTS = {-1, S1, S2, S3, S4};
+    private static final int[] TABLE = {0x44, 0x41, 0x3E, 0x3B, 0x35};
+    private static final int[] MONITOR_CODES = {0x00, 0x08, 0x10, 0x20, 0x28, 0x30, 0x38, 0x40, 0x48, 0x50, 0x58,
+        0x60, 0x68, 0x70, 0x78};
+
+    // A typed character, or keys struck directly (character unused)
+    private record Stroke(char character, int[] keys) { }
+
+    private final IntUnaryOperator memory;
     private final boolean[] held = new boolean[KEYS];
-    private final Queue<int[]> strokes = new ArrayDeque<>();
+    private final Queue<Stroke> strokes = new ArrayDeque<>();
     private int[] stroke;
     private int phase;
     private long remaining;
     private int column;
+
+    /// Creates a keyboard that types with the monitor's normal layout.
+    Keyboard() {
+        this(address -> 0);
+    }
+
+    /// Creates a keyboard that types with the key table in the computer's memory.
+    ///
+    /// @param memory reads a byte from an address
+    Keyboard(final IntUnaryOperator memory) {
+        this.memory = memory;
+    }
 
     /// Holds a key down or releases it, as with the on-screen keyboard or the PC keyboard in
     /// positional mode.
@@ -90,9 +121,9 @@ final class Keyboard {
     /// @param text the characters; `\r` and `\n` press Enter, `\b` the left arrow
     void type(final CharSequence text) {
         for (var index = 0; index < text.length(); index++) {
-            final var keys = keysFor(text.charAt(index));
-            if (keys.length > 0) {
-                this.strokes.add(keys);
+            final var character = text.charAt(index);
+            if (keysFor(character).length > 0) {
+                this.strokes.add(new Stroke(character, null));
             }
         }
     }
@@ -102,7 +133,7 @@ final class Keyboard {
     ///
     /// @param keys a key, or a shift key and a key
     void strike(final int... keys) {
-        this.strokes.add(keys.clone());
+        this.strokes.add(new Stroke('\0', keys.clone()));
     }
 
     /// Returns whether typed text is still waiting or being typed.
@@ -120,7 +151,8 @@ final class Keyboard {
             if (this.strokes.isEmpty()) {
                 return;
             }
-            this.stroke = this.strokes.remove();
+            final var next = this.strokes.remove();
+            this.stroke = next.keys() != null ? next.keys() : keysFor(next.character(), this.memory);
             this.phase = this.stroke.length > 1 ? SHIFT : HOLD;
             this.remaining = this.phase == SHIFT ? SHIFT_CYCLES : HOLD_CYCLES;
         }
@@ -217,6 +249,36 @@ final class Keyboard {
             return (char) (character - ('a' - 'A'));
         }
         return character;
+    }
+
+    /// Returns the keys that produce a character with the key table in memory, or with the
+    /// monitor's normal layout if the table does not hold the monitor's codes.
+    ///
+    /// @param character the character
+    /// @param memory reads a byte from an address
+    /// @return one key, or a shift key and a key; empty if the keyboard cannot produce it
+    static int[] keysFor(final char character, final IntUnaryOperator memory) {
+        final var normal = keysFor(character);
+        if (normal.length == 0 || normal[normal.length - 1] >= S1) {
+            return normal;
+        }
+        final var codes = new int[TABLE.length * CHARACTER_ROWS];
+        for (var index = 0; index < codes.length; index++) {
+            codes[index] = memory.applyAsInt(TABLE[index / CHARACTER_ROWS] + index % CHARACTER_ROWS) & 0xFF;
+        }
+        final var sorted = codes.clone();
+        Arrays.sort(sorted);
+        if (!Arrays.equals(sorted, MONITOR_CODES)) {
+            return normal;
+        }
+        for (var index = 0; index < codes.length; index++) {
+            if (character >= codes[index] && character < codes[index] + COLUMNS) {
+                final var key = index % CHARACTER_ROWS * COLUMNS + character - codes[index];
+                final var shift = SHIFTS[index / CHARACTER_ROWS];
+                return shift < 0 ? new int[] {key} : new int[] {shift, key};
+            }
+        }
+        return normal;
     }
 
     /// Returns the keys that produce a character with the monitor in its normal (alpha) mode.

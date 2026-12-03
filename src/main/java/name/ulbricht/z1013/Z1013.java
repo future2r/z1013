@@ -37,7 +37,7 @@ final class Z1013 implements Bus {
 
     private final byte[] memory = new byte[0x10000];
     private final Cpu cpu = new Cpu(this);
-    private final Keyboard keyboard = new Keyboard();
+    private final Keyboard keyboard = new Keyboard(address -> this.memory[address] & 0xFF);
     private final Cassette cassette = new Cassette();
     // Port B: bits 0–3 keyboard rows; bit 6 tape input, bit 7 tape output and sound
     private final Pio pio = new Pio(() -> OPEN,

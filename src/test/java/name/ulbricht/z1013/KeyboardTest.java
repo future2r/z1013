@@ -54,6 +54,31 @@ final class KeyboardTest {
     }
 
     @Test
+    void typingFollowsTheKeyTableInMemory() {
+        final var memory = new int[0x50];
+        // The monitor's table, with rows 1 and 2 of no shift and S1 swapped as the 3K BASIC does
+        final int[] table = {0x10, 0x00, 0x08, 0, 0, 0, 0x60, 0x68, 0x70, 0x78, 0x20, 0x28, 0x58, 0x48, 0x50,
+            0x40, 0x30, 0x38};
+        System.arraycopy(table, 0, memory, 0x35, table.length);
+        assertArrayEquals(new int[] {13}, Keyboard.keysFor('5', address -> memory[address]));
+        assertArrayEquals(new int[] {Keyboard.S1, 13}, Keyboard.keysFor('M', address -> memory[address]));
+        assertArrayEquals(new int[] {1}, Keyboard.keysFor('A', address -> memory[address]));
+        assertArrayEquals(new int[] {Keyboard.S4, 20}, Keyboard.keysFor('\f', address -> memory[address]));
+        assertArrayEquals(new int[] {Keyboard.ENTER}, Keyboard.keysFor('\r', address -> memory[address]));
+
+        final var keyboard = new Keyboard(address -> memory[address]);
+        keyboard.type("5");
+        keyboard.tick(1);
+        assertEquals(List.of(13), keyboard.pressedKeys());
+    }
+
+    @Test
+    void withoutTheMonitorsTableTypingUsesTheNormalLayout() {
+        assertArrayEquals(new int[] {Keyboard.S1, 13}, Keyboard.keysFor('5', address -> 0));
+        assertArrayEquals(new int[] {Keyboard.S1, 13}, Keyboard.keysFor('5', address -> address));
+    }
+
+    @Test
     void unknownCharacters() {
         assertEquals(0, Keyboard.keysFor('ä').length);
         assertEquals(0, Keyboard.keysFor((char) 0x1B).length);
