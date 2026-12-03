@@ -1,0 +1,189 @@
+/* Light theme: Modena with the accent of the design. The class "dark" on the root switches to
+   the dark theme of docs/design.md; both follow the colour scheme of the system. */
+.root {
+    -z-panel: #f7f8f9;
+    -z-box: #eceef1;
+    -z-line: #d5d9de;
+    -z-text: #1d2125;
+    -z-muted: #5f6873;
+    -z-accent: #1f8f88;
+    -z-accent-text: #ffffff;
+    -z-current: #dff3f1;
+    -fx-accent: #1f8f88;
+    -fx-focus-color: #1f8f88;
+}
+
+.root.dark,
+.dialog-pane.dark {
+    -z-panel: #1a1d21;
+    -z-box: #22262b;
+    -z-line: #2c3036;
+    -z-text: #e6e8eb;
+    -z-muted: #9aa1ab;
+    -z-accent: #3fb8b0;
+    -z-accent-text: #0b1716;
+    -z-current: #1d3534;
+    -fx-base: #1a1d21;
+    -fx-background: #16181b;
+    -fx-control-inner-background: #22262b;
+    -fx-accent: #3fb8b0;
+    -fx-focus-color: #3fb8b0;
+}
+
+.surface {
+    -fx-background-color: #121417;
+}
+
+.sidebar {
+    -fx-pref-width: 420;
+}
+
+.panel-scroll,
+.panel-scroll > .viewport,
+.panel {
+    -fx-background-color: -z-panel;
+}
+
+.panel {
+    -fx-padding: 16;
+}
+
+.panel .label {
+    -fx-text-fill: -z-text;
+}
+
+.panel .section-title {
+    -fx-font-size: 11px;
+    -fx-text-fill: -z-muted;
+}
+
+.panel .secondary {
+    -fx-text-fill: -z-muted;
+}
+
+.mono {
+    -fx-font-family: "Monospaced";
+}
+
+.register {
+    -fx-background-color: -z-box;
+    -fx-background-radius: 6;
+    -fx-padding: 6 8;
+}
+
+.register.current {
+    -fx-background-color: -z-current;
+    -fx-border-color: -z-accent;
+    -fx-border-radius: 6;
+}
+
+.panel .register-name {
+    -fx-font-size: 11px;
+    -fx-text-fill: -z-muted;
+}
+
+.register-value {
+    -fx-font-family: "Monospaced";
+    -fx-font-weight: bold;
+}
+
+.flag {
+    -fx-font-family: "Monospaced";
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-min-width: 26;
+    -fx-alignment: center;
+    -fx-padding: 3 6;
+    -fx-background-color: -z-box;
+    -fx-background-radius: 5;
+}
+
+.panel .flag {
+    -fx-text-fill: -z-muted;
+}
+
+.panel .flag.set {
+    -fx-background-color: -z-accent;
+    -fx-text-fill: -z-accent-text;
+}
+
+.disassembly {
+    -fx-background-color: -z-box;
+    -fx-background-radius: 6;
+    -fx-padding: 4 0;
+}
+
+.line {
+    -fx-padding: 2 10;
+}
+
+.line.current {
+    -fx-background-color: -z-current;
+}
+
+.line-address {
+    -fx-min-width: 52;
+}
+
+.line-bytes {
+    -fx-min-width: 100;
+}
+
+.memory-bar {
+    -fx-pref-height: 14;
+    -fx-min-height: 14;
+}
+
+.segment {
+    -fx-pref-height: 14;
+}
+
+.segment.ram {
+    -fx-background-color: -z-accent;
+}
+
+.segment.free,
+.segment.unmapped {
+    -fx-background-color: -z-box;
+}
+
+.segment.video {
+    -fx-background-color: #d9a441;
+}
+
+.segment.rom {
+    -fx-background-color: #8b7fd6;
+}
+
+.panel .memory-ram {
+    -fx-text-fill: -z-accent;
+}
+
+.panel .memory-video {
+    -fx-text-fill: #d9a441;
+}
+
+.panel .memory-rom {
+    -fx-text-fill: #8b7fd6;
+}
+
+.command-list .command {
+    -fx-background-color: -z-panel;
+    -fx-background-radius: 0;
+    -fx-alignment: top-left;
+    -fx-padding: 8 12;
+    -fx-cursor: hand;
+}
+
+.command-list .command:hover {
+    -fx-background-color: -z-current;
+}
+
+.command-syntax {
+    -fx-min-width: 130;
+    -fx-max-width: 130;
+}
+
+.form {
+    -fx-font-size: 15px;
+}

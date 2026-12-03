@@ -5,10 +5,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.ResourceBundle;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.application.Platform;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -21,8 +25,12 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToolBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
@@ -31,6 +39,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Screen;
@@ -47,6 +58,9 @@ public final class Z1013App extends Application {
     // Longest time caught up after a pause of the window (e.g. while it is dragged)
     private static final long MAX_CATCH_UP_NANOS = 100_000_000;
     private static final double NANOS_PER_SECOND = 1e9;
+    private static final long STATE_INTERVAL_NANOS = 100_000_000;
+    private static final String STYLESHEET = Objects.requireNonNull(Z1013App.class.getResource("z1013.css"))
+            .toExternalForm();
 
     private final Z1013 computer = new Z1013(RamSize.SIXTEEN_KB);
     private final Display display = new Display(Rom.charset());
@@ -57,6 +71,14 @@ public final class Z1013App extends Application {
     private final Phosphor phosphor = Phosphor.GREEN;
     private final ResourceBundle messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
     private final Label tapeState = new Label();
+    private final StatePanel statePanel = new StatePanel(this.computer, this.messages);
+    private final ToggleButton sidebarToggle = new ToggleButton();
+    private long measureStart = -1;
+    private long measuredCycles;
+    private int measuredFrames;
+    private double clockHz;
+    private double framesPerSecond;
+    private long lastStateUpdate;
     private Stage stage;
     private Path tapeInput;
     private Path tapeOutput;
@@ -74,7 +96,9 @@ public final class Z1013App extends Application {
         final var view = new ImageView(this.image);
         view.setSmooth(false);
         final var surface = new StackPane(view);
-        surface.setStyle("-fx-background-color: #121417;");
+        surface.getStyleClass().add("surface");
+        // A click on the screen takes the keyboard focus back from the search field
+        surface.setOnMousePressed(_ -> surface.requestFocus());
         // Integer scaling: the largest whole multiple of 256 pixels that fits
         final Runnable rescale = () -> {
             final var size = Display.SIZE;
@@ -84,14 +108,28 @@ public final class Z1013App extends Application {
         };
         surface.widthProperty().addListener((_, _, _) -> rescale.run());
         surface.heightProperty().addListener((_, _, _) -> rescale.run());
+        final var commands = new CommandsPanel(this.messages, text -> this.computer.keyboard().type(text),
+                surface::requestFocus);
+        final var tabs = new TabPane(new Tab(text("sidebar.state"), this.statePanel.node()),
+                new Tab(text("sidebar.commands"), commands.node()));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.getStyleClass().add("sidebar");
+        tabs.visibleProperty().bind(this.sidebarToggle.selectedProperty());
+        tabs.managedProperty().bind(this.sidebarToggle.selectedProperty());
         final var root = new BorderPane(surface);
         root.setTop(toolBar());
+        root.setRight(tabs);
+        // Light or dark, following the system
+        final var scheme = Platform.getPreferences().colorSchemeProperty();
+        scheme.addListener((_, _, _) -> applyTheme(root));
+        applyTheme(root);
 
         final var bounds = Screen.getPrimary().getVisualBounds();
         final var scale = Math.min(1, Math.min(bounds.getWidth() * SCREEN_SHARE / PREFERRED_WIDTH,
                 bounds.getHeight() * SCREEN_SHARE / PREFERRED_HEIGHT));
         stage.setTitle(text("app.title"));
         final var scene = new Scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale);
+        scene.getStylesheets().add(STYLESHEET);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
         scene.addEventFilter(KeyEvent.KEY_TYPED, this::keyTyped);
         stage.setScene(scene);
@@ -123,11 +161,32 @@ public final class Z1013App extends Application {
             insertTapeOutput(null);
         });
         final var tape = new MenuButton(text("tape"), null, input, output, new SeparatorMenuItem(), rewind, eject);
-        for (final var control : new Control[] {load, save, tape}) {
+        this.sidebarToggle.setText(text("sidebar"));
+        this.sidebarToggle.setSelected(true);
+        for (final var control : new Control[] {load, save, tape, this.sidebarToggle}) {
             control.setFocusTraversable(false);
         }
         updateTapeState();
-        return new ToolBar(load, save, new Separator(), tape, this.tapeState);
+        final var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        return new ToolBar(load, save, new Separator(), tape, this.tapeState, spacer, this.sidebarToggle);
+    }
+
+    private void applyTheme(final Node node) {
+        final var dark = Platform.getPreferences().getColorScheme() == ColorScheme.DARK;
+        node.getStyleClass().remove("dark");
+        if (dark) {
+            node.getStyleClass().add("dark");
+        }
+    }
+
+    // Dialogs have scenes of their own: they get the style sheet and the theme too
+    private void themed(final Dialog<?> dialog) {
+        dialog.initOwner(this.stage);
+        dialog.setHeaderText(null);
+        final var pane = dialog.getDialogPane();
+        pane.getStylesheets().add(STYLESHEET);
+        applyTheme(pane);
     }
 
     private void loadProgram() {
@@ -150,9 +209,8 @@ public final class Z1013App extends Application {
             }
         } else {
             final var dialog = new TextInputDialog("0100");
-            dialog.initOwner(this.stage);
+            themed(dialog);
             dialog.setTitle(text("program.address.title"));
-            dialog.setHeaderText(null);
             dialog.setContentText(text("program.address.text"));
             final var address = dialog.showAndWait().stream().mapToInt(Z1013App::parseAddress).findFirst();
             if (address.isEmpty()) {
@@ -171,9 +229,8 @@ public final class Z1013App extends Application {
         final var buttons = program.machineCode() ? new ButtonType[] {start, close} : new ButtonType[] {close};
         final var alert = new Alert(Alert.AlertType.INFORMATION, String.format(text("program.loaded.text"),
                 program.name(), program.type(), program.start(), program.end(), program.run()), buttons);
-        alert.initOwner(this.stage);
+        themed(alert);
         alert.setTitle(text("program.loaded.title"));
-        alert.setHeaderText(null);
         // Started with the monitor command J, as one would on the Z1013
         if (alert.showAndWait().orElse(close) == start) {
             this.computer.keyboard().type(String.format("J %04X\r", program.run()));
@@ -193,7 +250,7 @@ public final class Z1013App extends Application {
                 new Label(text("program.type")));
         grid.addColumn(1, start, end, run, name, type);
         final var dialog = new Dialog<ButtonType>();
-        dialog.initOwner(this.stage);
+        themed(dialog);
         dialog.setTitle(text("program.save.title"));
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -296,9 +353,8 @@ public final class Z1013App extends Application {
 
     private void showError(final String message) {
         final var alert = new Alert(Alert.AlertType.ERROR, message);
-        alert.initOwner(this.stage);
+        themed(alert);
         alert.setTitle(text("error.title"));
-        alert.setHeaderText(null);
         alert.show();
     }
 
@@ -323,6 +379,8 @@ public final class Z1013App extends Application {
         if (event.isShortcutDown() && code == KeyCode.R) {
             keyboard.clear();
             this.computer.reset();
+        } else if (editing()) {
+            return;
         } else if (event.isControlDown() && code.isLetterKey()) {
             keyboard.type(String.valueOf((char) (code.getChar().charAt(0) - '@')));
         } else if (code == KeyCode.ENTER) {
@@ -340,7 +398,7 @@ public final class Z1013App extends Application {
     // Printable characters; the monitor works in upper case, so the case is swapped
     private void keyTyped(final KeyEvent event) {
         final var text = event.getCharacter();
-        if (text.length() != 1 || event.isControlDown()) {
+        if (text.length() != 1 || event.isControlDown() || editing()) {
             return;
         }
         final var character = Keyboard.swapCase(text.charAt(0));
@@ -350,18 +408,45 @@ public final class Z1013App extends Application {
         }
     }
 
+    // While a text field (the command search) has the focus, the keys belong to it
+    private boolean editing() {
+        return this.stage.getScene().getFocusOwner() instanceof TextInputControl;
+    }
+
     // Runs the computer for the time since the last frame and shows the screen
     private void frame(final long now) {
         if (this.lastNanos >= 0) {
             final var elapsed = Math.min(now - this.lastNanos, MAX_CATCH_UP_NANOS);
             this.cycleBudget += elapsed * CLOCK_HZ / NANOS_PER_SECOND;
-            this.cycleBudget -= this.computer.run((long) this.cycleBudget);
+            final var executed = this.computer.run((long) this.cycleBudget);
+            this.cycleBudget -= executed;
+            this.measuredCycles += executed;
         }
         this.lastNanos = now;
+        measure(now);
         this.computer.copyVideoRam(this.videoRam);
         this.display.render(this.videoRam, this.pixels, this.phosphor);
         final var size = Display.SIZE;
         this.image.getPixelWriter().setPixels(0, 0, size, size, PixelFormat.getIntArgbPreInstance(),
                 this.pixels, 0, size);
+    }
+
+    // Clock rate and frame rate over the last second; the State tab shows them ten times a second
+    private void measure(final long now) {
+        this.measuredFrames++;
+        if (this.measureStart < 0) {
+            this.measureStart = now;
+        } else if (now - this.measureStart >= NANOS_PER_SECOND) {
+            final var seconds = (now - this.measureStart) / NANOS_PER_SECOND;
+            this.clockHz = this.measuredCycles / seconds;
+            this.framesPerSecond = this.measuredFrames / seconds;
+            this.measureStart = now;
+            this.measuredCycles = 0;
+            this.measuredFrames = 0;
+        }
+        if (this.sidebarToggle.isSelected() && now - this.lastStateUpdate >= STATE_INTERVAL_NANOS) {
+            this.lastStateUpdate = now;
+            this.statePanel.update(this.clockHz, this.framesPerSecond);
+        }
     }
 }

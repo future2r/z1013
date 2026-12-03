@@ -1,7 +1,9 @@
 package name.ulbricht.z1013;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Queue;
 
 /// The original foil keyboard: 8 columns of 4 keys.
@@ -51,6 +53,7 @@ final class Keyboard {
     private static final int SHIFT_CYCLES = 40_000;
     private static final int HOLD_CYCLES = 80_000;
     private static final int RELEASE_CYCLES = 80_000;
+    private static final String[] ROW_THREE = {"S1", "S2", "S3", "S4", "←", "SP", "→", "ENT"};
     private static final int ROWS = 4;
     private static final int COLUMNS = 8;
 
@@ -127,6 +130,34 @@ final class Keyboard {
     /// @param value the byte written; bits 0–2 select the column
     void selectColumn(final int value) {
         this.column = value & (COLUMNS - 1);
+    }
+
+    /// Returns the column the CPU selected last.
+    ///
+    /// @return 0 to 7
+    int column() {
+        return this.column;
+    }
+
+    /// Returns the keys that are down now, held or typed.
+    ///
+    /// @return the key numbers in ascending order
+    List<Integer> pressedKeys() {
+        final var keys = new ArrayList<Integer>();
+        for (var key = 0; key < KEYS; key++) {
+            if (pressed(key)) {
+                keys.add(key);
+            }
+        }
+        return keys;
+    }
+
+    /// Returns the label of a key.
+    ///
+    /// @param key the key, `row * 8 + column`
+    /// @return the letter, or `S1`–`S4`, `←`, `SP`, `→`, `ENT` for row 3
+    static String keyName(final int key) {
+        return key < S1 ? String.valueOf((char) ('@' + key)) : ROW_THREE[key - S1];
     }
 
     /// Returns the rows of the selected column.

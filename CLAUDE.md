@@ -55,8 +55,19 @@ build and ROMs: `README.md`.
   `CSAVE`/`CLOAD` work with the files.
 - The keyboard layers follow the table in the monitor (normal, S1–S4); `docs/design.md` lists
   them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
-- Look at the Z1013 screen without opening a window:
-  `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>` writes a PNG after one second of monitor.
+- Look at the user interface without opening a window: `mvnw test -Dtest=ScreenshotTest
+  -Dscreenshot=<file>` writes the Z1013 screen after one second of monitor as PNG;
+  `-Dshots=<directory>` writes the sidebar tabs (`state-light.png`, `state-dark.png`,
+  `commands-light.png`, `commands-dark.png`). Check visible changes to the sidebar with it.
+- Sidebar: `StatePanel` (registers, flags, `Disassembler` around PC, memory map, PIO and
+  keyboard, performance; refreshed ten times a second while visible) and `CommandsPanel` (monitor
+  commands from the messages `command.<letter>`, clicking types the letter). While a text field
+  has the focus, the keys belong to it, not to the Z1013.
+- Styling is in `z1013.css`: Modena with the colours of `docs/design.md`; the style class `dark`
+  on the root (and on dialog panes) switches to the dark theme, following
+  `Platform.getPreferences().getColorScheme()`. Own colours are looked-up colours `-z-…`.
+  JavaFX CSS takes a single font family, so monospaced text uses `Monospaced`.
+- `messages*.properties` are checked by Checkstyle too: wrap lines over 120 characters with `\`.
 - Memory map: RAM from 0000, video RAM EC00–EFFF (32 × 32 characters), monitor ROM F000–F7FF.
   The PIO U855 is on ports 00–03 (port B: keyboard rows and tape), the keyboard column latch on
   port 08. Reset starts the monitor at F000.

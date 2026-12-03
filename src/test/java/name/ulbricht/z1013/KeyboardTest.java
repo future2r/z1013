@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 final class KeyboardTest {
@@ -97,6 +99,19 @@ final class KeyboardTest {
         assertTrue(this.keyboard.typing());
         this.keyboard.tick(80_000);
         assertFalse(this.keyboard.typing());
+    }
+
+    @Test
+    void namesAndPressedKeys() {
+        assertEquals("@", Keyboard.keyName(0));
+        assertEquals("W", Keyboard.keyName(23));
+        assertEquals("S1", Keyboard.keyName(Keyboard.S1));
+        assertEquals("ENT", Keyboard.keyName(Keyboard.ENTER));
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.set(1, true);
+        assertEquals(List.of(1, Keyboard.ENTER), this.keyboard.pressedKeys());
+        this.keyboard.selectColumn(11);
+        assertEquals(3, this.keyboard.column());
     }
 
     @Test

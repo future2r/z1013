@@ -6,9 +6,13 @@ Riesa (1985), with Java 27 and JavaFX 27.
 The emulator reproduces the standard configuration: U880 CPU (Z80 compatible) at 2 MHz, 16 KB RAM,
 monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
 
-## Planned user interface
+## User interface
 
-Details: [docs/design.md](docs/design.md). One window, the "workbench":
+Details: [docs/design.md](docs/design.md). Built so far: the screen, the toolbar (load and save programs, tape
+files, sidebar on/off) and the sidebar, in a light or dark theme following the system. Still to come: the board,
+the keyboard, the status bar and the settings.
+
+The plan is one window, the "workbench":
 
 - The work surface shows the circuit board, dimmed. The screen and the keyboard lie on it, and the red reset key
   sits where it is on the real board.
@@ -54,7 +58,8 @@ Maven itself is provided by the Maven Wrapper.
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 Render the Z1013 screen after one second of running the monitor as PNG:
-`./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`.
+`./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`. With `-Dshots=<directory>` instead, it renders the
+tabs of the sidebar in the light and the dark theme.
 
 ## Programs and tape
 

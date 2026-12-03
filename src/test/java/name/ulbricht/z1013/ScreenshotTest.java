@@ -8,16 +8,28 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ResourceBundle;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 import java.util.zip.DeflaterOutputStream;
 
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.layout.StackPane;
+
 import org.junit.jupiter.api.Test;
 
-/// Writes the Z1013 screen as PNG, to look at it without opening a window:
-/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`. Without the property the test is skipped.
+/// Writes PNGs to look at without opening a window: the Z1013 screen with
+/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`, the tabs of the sidebar in the light and
+/// the dark theme with `-Dshots=<directory>`. Without the properties the tests are skipped.
 final class ScreenshotTest {
 
     private static final long ONE_SECOND = 2_000_000;
+    private static final double SIDEBAR_WIDTH = 420;
+    private static final double SIDEBAR_HEIGHT = 1000;
 
     @Test
     void monitorScreen() throws IOException {
@@ -31,6 +43,56 @@ final class ScreenshotTest {
         final var pixels = new int[Display.SIZE * Display.SIZE];
         new Display(Rom.charset()).render(videoRam, pixels, Phosphor.GREEN);
         writePng(Path.of(file), pixels, Display.SIZE, Display.SIZE);
+    }
+
+    @Test
+    void sidebar() throws Exception {
+        final var directory = System.getProperty("shots");
+        assumeTrue(directory != null && !directory.isBlank(), "no -Dshots=<directory>");
+        Files.createDirectories(Path.of(directory));
+        try {
+            Platform.startup(() -> { });
+        } catch (final IllegalStateException e) {
+            // already running
+        }
+        final var computer = new Z1013(RamSize.SIXTEEN_KB);
+        computer.run(ONE_SECOND);
+        final var messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
+        final var done = new CompletableFuture<Void>();
+        Platform.runLater(() -> {
+            try {
+                final var state = new StatePanel(computer, messages);
+                state.update(2_000_000, 60);
+                final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
+                for (final var dark : new boolean[] {false, true}) {
+                    final var theme = dark ? "dark" : "light";
+                    snapshot(state.node(), dark, Path.of(directory, "state-" + theme + ".png"));
+                    snapshot(commands.node(), dark, Path.of(directory, "commands-" + theme + ".png"));
+                }
+                done.complete(null);
+            } catch (final IOException | RuntimeException e) {
+                done.completeExceptionally(e);
+            }
+        });
+        done.get(30, TimeUnit.SECONDS);
+    }
+
+    private static void snapshot(final Node node, final boolean dark, final Path file) throws IOException {
+        final var root = new StackPane(node);
+        final var scene = new Scene(root, SIDEBAR_WIDTH, SIDEBAR_HEIGHT);
+        scene.getStylesheets().add(ScreenshotTest.class.getResource("z1013.css").toExternalForm());
+        if (dark) {
+            root.getStyleClass().add("dark");
+        }
+        root.applyCss();
+        root.layout();
+        final var image = scene.snapshot(null);
+        final var width = (int) image.getWidth();
+        final var height = (int) image.getHeight();
+        final var pixels = new int[width * height];
+        image.getPixelReader().getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
+        writePng(file, pixels, width, height);
+        root.getChildren().clear();
     }
 
     // A minimal PNG encoder: 8-bit RGB, no filter
