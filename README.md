@@ -73,8 +73,14 @@ work surface, the toolbar, the status bar, the settings dialog and the tabs of t
   beginning (skipping a Headersave header) and each further `L` continues where the last one
   stopped; `S` writes into a new or emptied file and each further `S` appends to it, in blocks
   of 32 bytes as on tape. Programs that save and load through the monitor, such as the 3K BASIC
-  with `CSAVE` and `CLOAD`, use these files too. Programs with their own tape routines need
-  the real cassette signal, which is not emulated yet.
+  with `CSAVE` and `CLOAD`, use these files too.
+- A **WAV file** is the real tape signal instead. Chosen for `L`, it plays into the tape input from
+  its beginning, at its own speed: type the `L` command first, then choose the file (or rewind it),
+  as one would press play on a recorder. The menu shows how far it has played. Chosen for `S`, the
+  tape output is recorded (8 bits, 22,050 Hz); the file is written a second after the output comes
+  to rest, rests longer than two seconds are shortened. The monitor's own routines and programs with
+  tape routines of their own work with it, and recordings of real Z1013 tapes can be loaded
+  (PCM, 8 or 16 bits, any sample rate).
 
 BASIC programs from the archive (type `b`) are memory images of the 3K BASIC's work area. Load
 the interpreter (`Z1013 BASIC 3K`, start `J 100` once to initialise it), go back to the

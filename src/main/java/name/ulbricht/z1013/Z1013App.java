@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.prefs.Preferences;
@@ -62,6 +63,7 @@ public final class Z1013App extends Application {
     private static final int UNLIMITED_SLICE = 20_000;
     private static final long MEGAHERTZ = 1_000_000;
     private static final int SCREENSHOT_FACTOR = 2;
+    private static final double PERCENT = 100;
     private static final Preferences PREFERENCES = Preferences.userRoot().node("name/ulbricht/z1013/settings");
     private static final String STYLESHEET = Objects.requireNonNull(Z1013App.class.getResource("z1013.css"))
             .toExternalForm();
@@ -290,6 +292,9 @@ public final class Z1013App extends Application {
         }
         this.settings = changed;
         this.computer.setRamSize(changed.ramSize());
+        // Unlimited, the tape still runs at the original's speed in clock cycles
+        final var hertz = changed.clockRate().hertz();
+        this.computer.cassette().setClock(hertz == 0 ? ClockRate.ORIGINAL_HZ : hertz);
         this.surface.screen().setScaling(changed.scaling());
         this.surface.screen().setGlow(changed.glow());
         this.statusBar.showKeyboardMode(changed.keyboardMode());
@@ -403,30 +408,51 @@ public final class Z1013App extends Application {
     }
 
     private void chooseTapeInput() {
-        final var file = fileChooser(text("tape.input")).showOpenDialog(this.stage);
+        final var file = tapeChooser(text("tape.input")).showOpenDialog(this.stage);
         if (file != null) {
             insertTapeInput(file.toPath());
         }
     }
 
     private void chooseTapeOutput() {
-        final var file = fileChooser(text("tape.output")).showSaveDialog(this.stage);
+        final var file = tapeChooser(text("tape.output")).showSaveDialog(this.stage);
         // A new tape: the file starts empty, each S appends to it
         if (file != null && writeFile(file.toPath(), new byte[0], false)) {
             insertTapeOutput(file.toPath());
         }
     }
 
+    // A WAV file plays its signal into the tape input from the beginning, for the monitor's own
+    // routines and programs with tape routines of their own; other files are copied by the L trap
     private void insertTapeInput(final Path file) {
         final var bytes = file == null ? null : readFile(file);
-        this.tapeInput = bytes == null ? null : file;
-        this.computer.tape().setInput(bytes);
+        this.computer.cassette().stopPlaying();
+        this.computer.tape().setInput(null);
+        this.tapeInput = null;
+        if (bytes != null && wave(file)) {
+            try {
+                this.computer.cassette().play(Wave.read(bytes), this.computer.cpu().cycles());
+                this.tapeInput = file;
+            } catch (final IllegalArgumentException e) {
+                showError(String.format(text("error.read"), file, e.getMessage()));
+            }
+        } else if (bytes != null) {
+            this.computer.tape().setInput(bytes);
+            this.tapeInput = file;
+        }
         updateTapeState();
     }
 
+    // A WAV file records the tape output; other files take the blocks of the S trap
     private void insertTapeOutput(final Path file) {
+        saveRecording();
+        this.computer.cassette().stopRecording();
         this.tapeOutput = file;
-        this.computer.tape().setOutput(file == null ? null : bytes -> {
+        final var recording = file != null && wave(file);
+        if (recording) {
+            this.computer.cassette().record(this.computer.cpu().cycles());
+        }
+        this.computer.tape().setOutput(file == null || recording ? null : bytes -> {
             if (!writeFile(file, bytes, true)) {
                 insertTapeOutput(null);
             }
@@ -434,11 +460,36 @@ public final class Z1013App extends Application {
         updateTapeState();
     }
 
+    // Writes the recording made so far into its WAV file, whole
+    private void saveRecording() {
+        final var cassette = this.computer.cassette();
+        if (this.tapeOutput != null && cassette.unsaved()
+                && !writeFile(this.tapeOutput, cassette.wav(this.computer.cpu().cycles()), false)) {
+            cassette.stopRecording();
+            this.tapeOutput = null;
+            updateTapeState();
+        }
+    }
+
+    private static boolean wave(final Path file) {
+        return file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".wav");
+    }
+
     private void updateTapeState() {
         final var none = text("tape.none");
-        this.tapeMenu.setText(String.format(text("tape.state"),
-                this.tapeInput == null ? none : this.tapeInput.getFileName(),
+        final var progress = this.computer.cassette().progress(this.computer.cpu().cycles());
+        final var input = this.tapeInput == null ? none : progress < 0 ? this.tapeInput.getFileName().toString()
+                : String.format(text("tape.playing"), this.tapeInput.getFileName(), progress * PERCENT);
+        this.tapeMenu.setText(String.format(text("tape.state"), input,
                 this.tapeOutput == null ? none : this.tapeOutput.getFileName()));
+    }
+
+    // Tape files: Z1013 programs, memory images and WAV recordings of the tape signal
+    private FileChooser tapeChooser(final String title) {
+        final var chooser = fileChooser(title);
+        chooser.getExtensionFilters().add(chooser.getExtensionFilters().size() - 1,
+                new FileChooser.ExtensionFilter(text("tape.waves"), "*.wav"));
+        return chooser;
     }
 
     private FileChooser fileChooser(final String title) {
@@ -595,6 +646,7 @@ public final class Z1013App extends Application {
 
     @Override
     public void stop() {
+        saveRecording();
         if (this.sound != null) {
             this.sound.close();
         }
@@ -645,6 +697,12 @@ public final class Z1013App extends Application {
     }
 
     private void showState() {
+        if (this.computer.cassette().restingUnsaved(this.computer.cpu().cycles())) {
+            saveRecording();
+        }
+        if (this.tapeInput != null && wave(this.tapeInput)) {
+            updateTapeState();
+        }
         this.statusBar.update(this.clockHz, this.framesPerSecond, this.pauseToggle.isSelected());
         if (this.sidebarToggle.isSelected()) {
             this.statePanel.update(this.clockHz, this.framesPerSecond);

@@ -30,14 +30,18 @@ final class Z1013 implements Bus {
     private static final int KEYBOARD_COLUMN = 0x08;
     // Nothing is connected to the user port A
     private static final int OPEN = 0xFF;
+    // Port B bit 6: tape input
+    private static final int TAPE_INPUT = 0x40;
     // Port B bit 7: tape output and sound
     private static final int SOUND = 0x80;
 
     private final byte[] memory = new byte[0x10000];
     private final Cpu cpu = new Cpu(this);
     private final Keyboard keyboard = new Keyboard();
-    // Port B: bits 0–3 keyboard rows; bit 6 tape input (not yet emulated), bit 7 tape output and sound
-    private final Pio pio = new Pio(() -> OPEN, this.keyboard::rows);
+    private final Cassette cassette = new Cassette();
+    // Port B: bits 0–3 keyboard rows; bit 6 tape input, bit 7 tape output and sound
+    private final Pio pio = new Pio(() -> OPEN,
+            () -> this.keyboard.rows() | (this.cassette.level(this.cpu.cycles()) ? TAPE_INPUT : 0));
     private final Tape tape = new Tape();
     private final Speaker speaker = new Speaker();
     private RamSize ramSize;
@@ -95,6 +99,13 @@ final class Z1013 implements Bus {
     /// @param size the new RAM size
     void setRamSize(final RamSize size) {
         this.nextRamSize = size;
+    }
+
+    /// Returns the cassette recorder at the tape socket.
+    ///
+    /// @return the cassette recorder
+    Cassette cassette() {
+        return this.cassette;
     }
 
     /// Returns the speaker on the tape output.
@@ -234,8 +245,11 @@ final class Z1013 implements Bus {
         }
     }
 
+    // The tape output goes to the speaker and the cassette recorder
     private void updateSpeaker() {
-        this.speaker.set(this.cpu.cycles(), (this.pio.b().pins() & SOUND) != 0);
+        final var high = (this.pio.b().pins() & SOUND) != 0;
+        this.speaker.set(this.cpu.cycles(), high);
+        this.cassette.output(this.cpu.cycles(), high);
     }
 
     // Writable memory: the RAM and the video RAM

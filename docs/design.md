@@ -36,7 +36,9 @@ From top to bottom:
      follow at once)
    - Load program …, Save program …, Screenshot … (F12: the Z1013 screen as PNG, each pixel doubled)
    - Tape menu with a cassette symbol: file for `L`, file for `S`, rewind the file for `L`, remove both; its label
-     names the chosen files ("cassette" when none is chosen and the monitor uses the real tape signal)
+     names the chosen files ("cassette" when none is chosen and the monitor uses the real tape signal). A WAV file
+     is the real tape signal: for `L` it plays from its beginning (the label shows how far), for `S` it records the
+     tape output
    - clock rate as a segmented control: 1 · 2 · 4 · Max, followed by "MHz"
    - on the right: keyboard on/off, sidebar on/off, Settings
    - The symbols are drawn in `Icons` (16 × 16, no library) and take the text colour of the theme; a selected

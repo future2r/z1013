@@ -50,8 +50,10 @@ build and ROMs: `README.md`.
   `D3 D3 D3` at offset 13, data padded to blocks of 32). `Tape` holds the files for the monitor
   commands `L` and `S`: while one is chosen, `Z1013` intercepts `CLOAD` (F3F8) and `CSAVE`
   (F369) before they run, copies the blocks with the original's address rules and returns like
-  their `RET`. Without files the original routines run (the cassette signal on port B bits 6/7
-  is not emulated yet). The 3K BASIC calls them through the monitor's jump table, so its
+  their `RET`. Without such files the original routines run on the cassette signal: `Cassette`
+  plays a `Wave` into port B bit 6 and records bit 7, timed in clock cycles at the chosen clock
+  rate (2 MHz when unlimited). `CassetteTest` saves with the monitor's `S` onto a recording and
+  loads it with `L` into another Z1013. The 3K BASIC calls them through the monitor's jump table, so its
   `CSAVE`/`CLOAD` work with the files.
 - The keyboard layers follow the table in the monitor (normal, S1–S4); `docs/design.md` lists
   them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
