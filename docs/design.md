@@ -85,14 +85,15 @@ From top to bottom:
 
 Four rows of eight keys. S1 to S4 select a layer, and the active layer's labels are highlighted.
 
-| Row | Normal | S1 | S3 |
+| Row | Normal | S1 | S2 |
 |---|---|---|---|
-| 1 | `@ A B C D E F G` | `X Y Z [ \ ] ^ _` | `x y z { \| } ~` |
-| 2 | `H I J K L M N O` | `0 1 2 3 4 5 6 7` | `! " # $ % & '` |
+| 1 | `@ A B C D E F G` | `X Y Z [ \ ] ^ _` | `x y z { \| } ~ DEL` |
+| 2 | `H I J K L M N O` | `0 1 2 3 4 5 6 7` | `Space ! " # $ % & '` |
 | 3 | `P Q R S T U V W` | `8 9 : ; < = > ?` | `( ) * + , - . /` |
 | 4 | `S1 S2 S3 S4 ← Space → Ent` | | |
 
-S2 gives lower case letters, and S4 is the control layer. In the sketch the keys are #1b6e6b on a body of #2b2f34. The keyboard
+S3 gives lower case letters (`` ` a b … w``), and S4 is the control layer: row 1 gives the codes
+10–17, row 2 00–07, row 3 08–0F. In the sketch the keys are #1b6e6b on a body of #2b2f34. The keyboard
 keeps an aspect ratio of about 1.36 : 1.
 
 ## Settings dialog

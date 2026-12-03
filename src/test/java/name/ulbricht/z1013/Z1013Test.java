@@ -34,6 +34,19 @@ final class Z1013Test {
     }
 
     @Test
+    void monitorDisplaysMemoryTypedAsCommand() {
+        this.computer.run(ONE_SECOND);
+        this.computer.keyboard().type("D F000 F007\r");
+        while (this.computer.keyboard().typing()) {
+            this.computer.run(ONE_SECOND / 10);
+        }
+        this.computer.run(ONE_SECOND);
+        final var text = screenText();
+        // the address and the eight bytes, followed by their sum
+        assertTrue(text.contains("F000 18 0D 21 4D 00 11 4E 00"), text);
+    }
+
+    @Test
     void ramEndsAtItsSize() {
         this.computer.write(0x3FFF, 0x12);
         this.computer.write(0x4000, 0x34);

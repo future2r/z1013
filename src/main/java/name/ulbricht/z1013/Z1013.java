@@ -16,12 +16,17 @@ final class Z1013 implements Bus {
     /// Start of the monitor ROM; a reset starts the monitor here.
     static final int MONITOR = 0xF000;
 
-    // PIO port B: the low four bits read the keyboard rows (active low)
-    private static final int PIO_B_DATA = 0x02;
-    private static final int NO_KEY = 0x0F;
+    // I/O ports: the PIO at 00–03, the keyboard column latch at 08
+    private static final int PIO_LAST_PORT = 0x03;
+    private static final int KEYBOARD_COLUMN = 0x08;
+    // Nothing is connected to the user port A
+    private static final int OPEN = 0xFF;
 
     private final byte[] memory = new byte[0x10000];
     private final Cpu cpu = new Cpu(this);
+    private final Keyboard keyboard = new Keyboard();
+    // Port B: bits 0–3 keyboard rows; bit 6 tape input, bit 7 tape output (not yet emulated)
+    private final Pio pio = new Pio(() -> OPEN, this.keyboard::rows);
     private RamSize ramSize;
     private RamSize nextRamSize;
 
@@ -40,6 +45,21 @@ final class Z1013 implements Bus {
         this.ramSize = this.nextRamSize;
         this.cpu.reset();
         this.cpu.setPc(MONITOR);
+        this.pio.reset();
+    }
+
+    /// Returns the keyboard.
+    ///
+    /// @return the keyboard
+    Keyboard keyboard() {
+        return this.keyboard;
+    }
+
+    /// Returns the PIO, for the state display.
+    ///
+    /// @return the PIO
+    Pio pio() {
+        return this.pio;
     }
 
     /// Returns the RAM size in effect.
@@ -71,7 +91,18 @@ final class Z1013 implements Bus {
     long run(final long cycles) {
         var executed = 0L;
         while (executed < cycles) {
-            executed += this.cpu.step();
+            var step = this.cpu.step();
+            this.pio.poll();
+            final var vector = this.pio.pendingVector();
+            if (vector >= 0) {
+                final var acknowledge = this.cpu.interrupt(vector);
+                if (acknowledge > 0) {
+                    this.pio.acknowledge();
+                    step += acknowledge;
+                }
+            }
+            this.keyboard.tick(step);
+            executed += step;
         }
         return executed;
     }
@@ -98,12 +129,18 @@ final class Z1013 implements Bus {
 
     @Override
     public int in(final int port) {
-        return (port & 0xFF) == PIO_B_DATA ? NO_KEY : 0xFF;
+        final var number = port & 0xFF;
+        return number <= PIO_LAST_PORT ? this.pio.read(number) : 0xFF;
     }
 
     @Override
     public void out(final int port, final int value) {
-        // PIO and keyboard follow
+        final var number = port & 0xFF;
+        if (number <= PIO_LAST_PORT) {
+            this.pio.write(number, value);
+        } else if (number == KEYBOARD_COLUMN) {
+            this.keyboard.selectColumn(value);
+        }
     }
 
     // Writable memory: the RAM and the video RAM

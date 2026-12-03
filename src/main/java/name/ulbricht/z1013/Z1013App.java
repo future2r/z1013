@@ -8,6 +8,8 @@ import javafx.scene.Scene;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -59,7 +61,10 @@ public final class Z1013App extends Application {
         final var scale = Math.min(1, Math.min(bounds.getWidth() * SCREEN_SHARE / PREFERRED_WIDTH,
                 bounds.getHeight() * SCREEN_SHARE / PREFERRED_HEIGHT));
         stage.setTitle(messages.getString("app.title"));
-        stage.setScene(new Scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale));
+        final var scene = new Scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
+        scene.addEventFilter(KeyEvent.KEY_TYPED, this::keyTyped);
+        stage.setScene(scene);
         stage.show();
 
         new AnimationTimer() {
@@ -68,6 +73,40 @@ public final class Z1013App extends Application {
                 frame(now);
             }
         }.start();
+    }
+
+    // Keys without a printable character: Enter, the arrows, Ctrl+R (reset) and Ctrl+letter
+    private void keyPressed(final KeyEvent event) {
+        final var keyboard = this.computer.keyboard();
+        final var code = event.getCode();
+        if (event.isShortcutDown() && code == KeyCode.R) {
+            keyboard.clear();
+            this.computer.reset();
+        } else if (event.isControlDown() && code.isLetterKey()) {
+            keyboard.type(String.valueOf((char) (code.getChar().charAt(0) - '@')));
+        } else if (code == KeyCode.ENTER) {
+            keyboard.type("\r");
+        } else if (code == KeyCode.BACK_SPACE || code == KeyCode.LEFT) {
+            keyboard.type("\b");
+        } else if (code == KeyCode.RIGHT) {
+            keyboard.type("\t");
+        } else {
+            return;
+        }
+        event.consume();
+    }
+
+    // Printable characters; the monitor works in upper case, so the case is swapped
+    private void keyTyped(final KeyEvent event) {
+        final var text = event.getCharacter();
+        if (text.length() != 1 || event.isControlDown()) {
+            return;
+        }
+        final var character = Keyboard.swapCase(text.charAt(0));
+        if (character >= ' ' && character < Keyboard.DELETE) {
+            this.computer.keyboard().type(String.valueOf(character));
+            event.consume();
+        }
     }
 
     // Runs the computer for the time since the last frame and shows the screen

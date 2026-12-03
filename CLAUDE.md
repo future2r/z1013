@@ -41,7 +41,13 @@ build and ROMs: `README.md`.
   Defaults: 2 MHz, 16 KB RAM.
 - `Z1013` is the computer (CPU, memory, ports) and the CPU's `Bus`; `Display` renders the video
   RAM with the character ROM into 256 × 256 ARGB pixels; `Z1013App` runs the computer in an
-  `AnimationTimer` at 2 MHz and shows the picture with integer scaling.
+  `AnimationTimer` at 2 MHz and shows the picture with integer scaling. `Pio` is the U855
+  (modes, bit-mode interrupts); `Keyboard` is the 8 × 4 matrix and types text as timed key
+  strokes (shift key first, timing in clock cycles). The PC keyboard types characters with the
+  case swapped (Z1013 letters are upper case without shift); Enter, ←/Backspace, →, Ctrl+letter
+  (control codes) and Ctrl+R (reset) are handled in `Z1013App`.
+- The keyboard layers follow the table in the monitor (normal, S1–S4); `docs/design.md` lists
+  them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
 - Look at the Z1013 screen without opening a window:
   `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>` writes a PNG after one second of monitor.
 - Memory map: RAM from 0000, video RAM EC00–EFFF (32 × 32 characters), monitor ROM F000–F7FF.

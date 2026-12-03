@@ -1,0 +1,223 @@
+package name.ulbricht.z1013;
+
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Queue;
+
+/// The original foil keyboard: 8 columns of 4 keys.
+///
+/// The CPU selects a column with `OUT (08H)` and reads its four rows on port B of the PIO,
+/// bits 0–3, active low. Keys are numbered `row * 8 + column`:
+///
+/// | Row | Columns 0–7 |
+/// |---|---|
+/// | 0 | `@ A B C D E F G` |
+/// | 1 | `H I J K L M N O` |
+/// | 2 | `P Q R S T U V W` |
+/// | 3 | `S1 S2 S3 S4 ← Space → Enter` |
+///
+/// With the monitor, S1 gives `X–_`, `0–7` and `8–?`; S2 gives `x y z { | } ~` and the
+/// punctuation from space to `/`; S3 gives the lower case letters; S4 gives control codes
+/// (S4 T clears the screen).
+///
+/// Besides keys held down directly, the keyboard types text: each character becomes a stroke
+/// of one or two keys, held and then released long enough for the monitor's polling and
+/// debouncing. A shift key goes down first, as a person types: the monitor scans the columns
+/// one after the other and would otherwise see the key without its shift. The timing counts
+/// clock cycles, so it does not depend on the speed of the emulation.
+final class Keyboard {
+
+    /// Number of keys.
+    static final int KEYS = 32;
+
+    /// Shift keys S1 to S4 and the other keys of row 3.
+    static final int S1 = 24;
+    static final int S2 = 25;
+    static final int S3 = 26;
+    static final int S4 = 27;
+    static final int LEFT = 28;
+    static final int SPACE = 29;
+    static final int RIGHT = 30;
+    static final int ENTER = 31;
+
+    /// The character code of DEL, the last code the keyboard produces (S2 with `G`).
+    static final char DELETE = 0x7F;
+
+    // Phases of a typed stroke and their lengths at 2 MHz: the shift key alone for 20 ms (longer
+    // than one scan of all columns), then both keys for 40 ms, then nothing for 40 ms
+    private static final int SHIFT = 0;
+    private static final int HOLD = 1;
+    private static final int RELEASE = 2;
+    private static final int SHIFT_CYCLES = 40_000;
+    private static final int HOLD_CYCLES = 80_000;
+    private static final int RELEASE_CYCLES = 80_000;
+    private static final int ROWS = 4;
+    private static final int COLUMNS = 8;
+
+    private final boolean[] held = new boolean[KEYS];
+    private final Queue<int[]> strokes = new ArrayDeque<>();
+    private int[] stroke;
+    private int phase;
+    private long remaining;
+    private int column;
+
+    /// Holds a key down or releases it, as with the on-screen keyboard or the PC keyboard in
+    /// positional mode.
+    ///
+    /// @param key the key, `row * 8 + column`
+    /// @param down `true` to press, `false` to release
+    void set(final int key, final boolean down) {
+        this.held[key] = down;
+    }
+
+    /// Releases all keys and forgets the text not yet typed.
+    void clear() {
+        Arrays.fill(this.held, false);
+        this.strokes.clear();
+        this.stroke = null;
+    }
+
+    /// Types a text. Characters the keyboard cannot produce are skipped.
+    ///
+    /// @param text the characters; `\r` and `\n` press Enter, `\b` the left arrow
+    void type(final CharSequence text) {
+        for (var index = 0; index < text.length(); index++) {
+            final var keys = keysFor(text.charAt(index));
+            if (keys.length > 0) {
+                this.strokes.add(keys);
+            }
+        }
+    }
+
+    /// Returns whether typed text is still waiting or being typed.
+    ///
+    /// @return `true` while typing
+    boolean typing() {
+        return this.stroke != null || !this.strokes.isEmpty();
+    }
+
+    /// Advances the typing by the given clock cycles.
+    ///
+    /// @param cycles the clock cycles that passed
+    void tick(final int cycles) {
+        if (this.stroke == null) {
+            if (this.strokes.isEmpty()) {
+                return;
+            }
+            this.stroke = this.strokes.remove();
+            this.phase = this.stroke.length > 1 ? SHIFT : HOLD;
+            this.remaining = this.phase == SHIFT ? SHIFT_CYCLES : HOLD_CYCLES;
+        }
+        this.remaining -= cycles;
+        if (this.remaining <= 0) {
+            if (this.phase == SHIFT) {
+                this.phase = HOLD;
+                this.remaining = HOLD_CYCLES;
+            } else if (this.phase == HOLD) {
+                this.phase = RELEASE;
+                this.remaining = RELEASE_CYCLES;
+            } else {
+                this.stroke = null;
+            }
+        }
+    }
+
+    /// Latches the column the CPU selects with `OUT (08H)`.
+    ///
+    /// @param value the byte written; bits 0–2 select the column
+    void selectColumn(final int value) {
+        this.column = value & (COLUMNS - 1);
+    }
+
+    /// Returns the rows of the selected column.
+    ///
+    /// @return bits 0–3, 0 for a pressed key
+    int rows() {
+        var rows = 0x0F;
+        for (var row = 0; row < ROWS; row++) {
+            if (pressed(row * COLUMNS + this.column)) {
+                rows &= ~(1 << row);
+            }
+        }
+        return rows;
+    }
+
+    private boolean pressed(final int key) {
+        if (this.held[key]) {
+            return true;
+        }
+        if (this.stroke == null || this.phase == RELEASE) {
+            return false;
+        }
+        if (this.phase == SHIFT) {
+            return this.stroke[0] == key;
+        }
+        for (final var typed : this.stroke) {
+            if (typed == key) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Swaps the case of an ASCII letter. The Z1013 gives upper case letters without a shift
+    /// key, so typing on a PC keyboard without Shift should give them too.
+    ///
+    /// @param character the character typed on the PC
+    /// @return the letter in the other case, or the character unchanged
+    static char swapCase(final char character) {
+        if (character >= 'A' && character <= 'Z') {
+            return (char) (character + ('a' - 'A'));
+        }
+        if (character >= 'a' && character <= 'z') {
+            return (char) (character - ('a' - 'A'));
+        }
+        return character;
+    }
+
+    /// Returns the keys that produce a character with the monitor in its normal (alpha) mode.
+    ///
+    /// @param character the character
+    /// @return one key, or a shift key and a key; empty if the keyboard cannot produce it
+    static int[] keysFor(final char character) {
+        if (character == ' ') {
+            return new int[] {SPACE};
+        }
+        if (character == '\r' || character == '\n') {
+            return new int[] {ENTER};
+        }
+        if (character == '\b') {
+            return new int[] {LEFT};
+        }
+        if (character == '\t') {
+            return new int[] {RIGHT};
+        }
+        final int shift;
+        final int key;
+        if (character >= '@' && character <= 'W') {
+            return new int[] {character - '@'};
+        } else if (character >= 'X' && character <= '_') {
+            shift = S1;
+            key = character - 'X';
+        } else if (character >= '0' && character <= '?') {
+            shift = S1;
+            key = COLUMNS + character - '0';
+        } else if (character >= 'x' && character <= DELETE) {
+            shift = S2;
+            key = character - 'x';
+        } else if (character >= '!' && character <= '/') {
+            shift = S2;
+            key = COLUMNS + character - ' ';
+        } else if (character >= '`' && character <= 'w') {
+            shift = S3;
+            key = character - '`';
+        } else if (character < 0x18) {
+            // control codes: 10–17 in row 0, 00–07 in row 1, 08–0F in row 2
+            shift = S4;
+            key = (character + COLUMNS) % (COLUMNS * 3);
+        } else {
+            return new int[0];
+        }
+        return new int[] {shift, key};
+    }
+}

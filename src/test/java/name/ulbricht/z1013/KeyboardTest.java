@@ -1,0 +1,112 @@
+package name.ulbricht.z1013;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+final class KeyboardTest {
+
+    private static final int NO_KEY = 0x0F;
+
+    private final Keyboard keyboard = new Keyboard();
+
+    @Test
+    void lettersNeedNoShift() {
+        assertArrayEquals(new int[] {0}, Keyboard.keysFor('@'));
+        assertArrayEquals(new int[] {1}, Keyboard.keysFor('A'));
+        assertArrayEquals(new int[] {23}, Keyboard.keysFor('W'));
+    }
+
+    @Test
+    void shiftLayers() {
+        assertArrayEquals(new int[] {Keyboard.S1, 0}, Keyboard.keysFor('X'));
+        assertArrayEquals(new int[] {Keyboard.S1, 7}, Keyboard.keysFor('_'));
+        assertArrayEquals(new int[] {Keyboard.S1, 8}, Keyboard.keysFor('0'));
+        assertArrayEquals(new int[] {Keyboard.S1, 23}, Keyboard.keysFor('?'));
+        assertArrayEquals(new int[] {Keyboard.S2, 0}, Keyboard.keysFor('x'));
+        assertArrayEquals(new int[] {Keyboard.S2, 7}, Keyboard.keysFor(Keyboard.DELETE));
+        assertArrayEquals(new int[] {Keyboard.S2, 9}, Keyboard.keysFor('!'));
+        assertArrayEquals(new int[] {Keyboard.S2, 23}, Keyboard.keysFor('/'));
+        assertArrayEquals(new int[] {Keyboard.S3, 1}, Keyboard.keysFor('a'));
+        assertArrayEquals(new int[] {Keyboard.S3, 23}, Keyboard.keysFor('w'));
+    }
+
+    @Test
+    void controlCodes() {
+        // S4 T clears the screen
+        assertArrayEquals(new int[] {Keyboard.S4, 20}, Keyboard.keysFor('\f'));
+        assertArrayEquals(new int[] {Keyboard.S4, 8}, Keyboard.keysFor((char) 0x00));
+        assertArrayEquals(new int[] {Keyboard.S4, 0}, Keyboard.keysFor((char) 0x10));
+    }
+
+    @Test
+    void rowThreeKeys() {
+        assertArrayEquals(new int[] {Keyboard.SPACE}, Keyboard.keysFor(' '));
+        assertArrayEquals(new int[] {Keyboard.ENTER}, Keyboard.keysFor('\r'));
+        assertArrayEquals(new int[] {Keyboard.ENTER}, Keyboard.keysFor('\n'));
+        assertArrayEquals(new int[] {Keyboard.LEFT}, Keyboard.keysFor('\b'));
+        assertArrayEquals(new int[] {Keyboard.RIGHT}, Keyboard.keysFor('\t'));
+    }
+
+    @Test
+    void unknownCharacters() {
+        assertEquals(0, Keyboard.keysFor('ä').length);
+        assertEquals(0, Keyboard.keysFor((char) 0x1B).length);
+    }
+
+    @Test
+    void swapCase() {
+        assertEquals('a', Keyboard.swapCase('A'));
+        assertEquals('Z', Keyboard.swapCase('z'));
+        assertEquals('1', Keyboard.swapCase('1'));
+        assertEquals('@', Keyboard.swapCase('@'));
+    }
+
+    @Test
+    void heldKeyPullsItsRowLow() {
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.selectColumn(7);
+        assertEquals(0x07, this.keyboard.rows());
+        this.keyboard.selectColumn(6);
+        assertEquals(NO_KEY, this.keyboard.rows());
+        this.keyboard.set(Keyboard.ENTER, false);
+        this.keyboard.selectColumn(7);
+        assertEquals(NO_KEY, this.keyboard.rows());
+    }
+
+    @Test
+    void typedStrokePressesShiftFirst() {
+        this.keyboard.type("7");
+        assertTrue(this.keyboard.typing());
+        this.keyboard.tick(1);
+        this.keyboard.selectColumn(0);
+        assertEquals(0x07, this.keyboard.rows());
+        this.keyboard.selectColumn(7);
+        assertEquals(NO_KEY, this.keyboard.rows());
+
+        this.keyboard.tick(40_000);
+        assertEquals(0x0D, this.keyboard.rows());
+        this.keyboard.selectColumn(0);
+        assertEquals(0x07, this.keyboard.rows());
+
+        this.keyboard.tick(80_000);
+        assertEquals(NO_KEY, this.keyboard.rows());
+        assertTrue(this.keyboard.typing());
+        this.keyboard.tick(80_000);
+        assertFalse(this.keyboard.typing());
+    }
+
+    @Test
+    void clearForgetsTypedText() {
+        this.keyboard.set(Keyboard.S1, true);
+        this.keyboard.type("ABC");
+        this.keyboard.tick(1);
+        this.keyboard.clear();
+        assertFalse(this.keyboard.typing());
+        this.keyboard.selectColumn(0);
+        assertEquals(NO_KEY, this.keyboard.rows());
+    }
+}
