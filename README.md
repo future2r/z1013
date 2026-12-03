@@ -53,6 +53,9 @@ Maven itself is provided by the Maven Wrapper.
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
+Render the Z1013 screen after one second of running the monitor as PNG:
+`./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`.
+
 ## ROMs
 
 `src/main/resources/name/ulbricht/z1013` contains the two ROMs of the original:

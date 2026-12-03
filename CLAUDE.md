@@ -39,6 +39,11 @@ build and ROMs: `README.md`.
   screen is always black.
 - Only the original monitor 2.02 from Riesa and the original 8 × 4 keyboard; no monitor switching.
   Defaults: 2 MHz, 16 KB RAM.
+- `Z1013` is the computer (CPU, memory, ports) and the CPU's `Bus`; `Display` renders the video
+  RAM with the character ROM into 256 × 256 ARGB pixels; `Z1013App` runs the computer in an
+  `AnimationTimer` at 2 MHz and shows the picture with integer scaling.
+- Look at the Z1013 screen without opening a window:
+  `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>` writes a PNG after one second of monitor.
 - Memory map: RAM from 0000, video RAM EC00–EFFF (32 × 32 characters), monitor ROM F000–F7FF.
   The PIO U855 is on ports 00–03 (port B: keyboard rows and tape), the keyboard column latch on
   port 08. Reset starts the monitor at F000.
