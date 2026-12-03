@@ -126,6 +126,7 @@ public final class Z1013App extends Application {
         final var scale = Math.min(1, Math.min(bounds.getWidth() * SCREEN_SHARE / PREFERRED_WIDTH,
                 bounds.getHeight() * SCREEN_SHARE / PREFERRED_HEIGHT));
         stage.setTitle(text("app.title"));
+        AppIcons.apply(stage);
         final var scene = new Scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale);
         scene.getStylesheets().add(STYLESHEET);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);

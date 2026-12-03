@@ -1,5 +1,7 @@
 # Z1013
 
+![The emulator after the monitor command D F000 F07F](docs/screenshot.png)
+
 Emulator of the Robotron Z1013, the East German single-board home computer from VEB Robotron-Elektronik
 Riesa (1985), with Java 27 and JavaFX 27.
 
@@ -57,8 +59,8 @@ Maven itself is provided by the Maven Wrapper.
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
-Render the Z1013 screen after one second of running the monitor as PNG:
-`./mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`. With `-Dshots=<directory>` instead, it renders the
+The picture above comes from `./mvnw test -Dtest=ScreenshotTest -Dscreenshot=docs/screenshot.png`: the whole window,
+rendered without opening it, after the monitor command `D F000 F07F`. With `-Dshots=<directory>` instead, it renders the
 work surface, the toolbar, the status bar, the settings dialog and the tabs of the sidebar in the light and the dark theme.
 
 ## Programs and tape
@@ -95,6 +97,14 @@ keeps the program.
 |---|---|---|
 | `monitor-2.02.bin` | Monitor 2.02, 2 KB at F000–F7FF | `5884edab` |
 | `charset.bin` | Character set, 256 characters of 8 × 8 pixels | `7023088f` |
+
+## Icons
+
+The application icon (a corner of the board with chips and the red reset key) is drawn by
+`tools/IconGenerator.java`. Regenerate it from the project root with `java tools/IconGenerator.java`
+(JDK 27). It overwrites the window icons `src/main/resources/name/ulbricht/z1013/icons/app-<size>.png`
+(16 to 256 pixels) and the jpackage icons `src/packaging/windows/z1013.ico`,
+`src/packaging/linux/z1013.png` and `src/packaging/macos/z1013.icns`.
 
 ## License
 

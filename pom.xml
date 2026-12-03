@@ -348,6 +348,7 @@
             </activation>
             <properties>
                 <javafx.platform>win</javafx.platform>
+                <app.icon.args>--icon "${project.basedir}/src/packaging/windows/z1013.ico"</app.icon.args>
             </properties>
         </profile>
         <profile>
@@ -361,6 +362,7 @@
             </activation>
             <properties>
                 <javafx.platform>linux</javafx.platform>
+                <app.icon.args>--icon "${project.basedir}/src/packaging/linux/z1013.png"</app.icon.args>
             </properties>
         </profile>
         <profile>
@@ -374,6 +376,7 @@
             </activation>
             <properties>
                 <javafx.platform>linux-aarch64</javafx.platform>
+                <app.icon.args>--icon "${project.basedir}/src/packaging/linux/z1013.png"</app.icon.args>
             </properties>
         </profile>
         <profile>
@@ -386,6 +389,7 @@
             </activation>
             <properties>
                 <javafx.platform>mac</javafx.platform>
+                <app.icon.args>--icon "${project.basedir}/src/packaging/macos/z1013.icns"</app.icon.args>
             </properties>
         </profile>
         <profile>
@@ -398,6 +402,7 @@
             </activation>
             <properties>
                 <javafx.platform>mac-aarch64</javafx.platform>
+                <app.icon.args>--icon "${project.basedir}/src/packaging/macos/z1013.icns"</app.icon.args>
             </properties>
         </profile>
         <!-- mvnw -Pzex verify: also runs the CPU exercisers ZEXDOC and ZEXALL (tag "zex"). -->
