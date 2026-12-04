@@ -54,16 +54,16 @@ final class Board {
         part(Kind.TRACES_HORIZONTAL, 830, 515, 1000, 560),
         // video and timing
         part(Kind.CAN, 590, 30, 805, 225), part(Kind.BLACK, 570, 82, 596, 140),
-        dip(818, 80, 952, 128, "U2616 D45"), dip(975, 108, 1050, 148, "K555ЛА9"),
-        dip(975, 172, 1050, 210, "U214D30"), dip(955, 237, 1035, 275, "U214D30"), dip(818, 237, 940, 275, "SAB8286"),
-        dip(838, 302, 918, 340, "74LS 257"), dip(838, 362, 918, 400, "74LS 257"), dip(960, 300, 1040, 340, "74LS 257"),
-        dip(960, 360, 1040, 400, "74LS 257"),
-        dip(1100, 45, 1180, 85, "K155ИР1"), dip(1100, 108, 1180, 148, "K155ИР1"), dip(1100, 172, 1180, 212, "HD74LS74"),
-        dip(1100, 237, 1180, 277, "K555ЛА3"), dip(1088, 300, 1168, 340, "74LS 257"),
-        dip(1088, 360, 1168, 400, "HD74LS74"),
-        dip(1228, 45, 1308, 85, "74LS 04"), dip(1228, 108, 1308, 148, "74LS 93"), dip(1228, 172, 1308, 212, "K555ЛА1"),
-        dip(1228, 237, 1308, 277, "K555ЛА4"), dip(1228, 300, 1308, 340, "K555ЛА3"),
-        dip(1228, 360, 1308, 400, "K555ЛА4"),
+        dip(818, 80, 952, 128, "U2616 D45"), dip(975, 108, 1050, 148, "К555ЛА9"),
+        dip(975, 172, 1050, 210, "U214D30"), dip(955, 237, 1035, 275, "U214D30"), dip(818, 237, 940, 275, "КР580ВА86"),
+        dip(838, 302, 918, 340, "SN74LS257AN"), dip(838, 362, 918, 400, "SN74LS257AN"),
+        dip(960, 300, 1040, 340, "SN74LS257AN"), dip(960, 360, 1040, 400, "SN74LS257AN"),
+        dip(1100, 45, 1180, 85, "К155ИР1"), dip(1100, 108, 1180, 148, "К155ИР1"), dip(1100, 172, 1180, 212, "74LS74A"),
+        dip(1100, 237, 1180, 277, "К555ЛА3"), dip(1088, 300, 1168, 340, "SN74LS257AN"),
+        dip(1088, 360, 1168, 400, "74LS74A"),
+        dip(1228, 45, 1308, 85, "74LS 04"), dip(1228, 108, 1308, 148, "74LS 93"), dip(1228, 172, 1308, 212, "DL020D"),
+        dip(1228, 237, 1308, 277, "DL010D"), dip(1228, 300, 1308, 340, "К555ЛА3"),
+        dip(1228, 360, 1308, 400, "DL010D"),
         dip(1355, 45, 1435, 85, "74LS 04"), dip(1355, 108, 1435, 148, "74LS 93"), dip(1355, 172, 1435, 212, "74LS 93"),
         dip(1355, 237, 1435, 277, "74LS 93"),
         part(Kind.QUARTZ, 1455, 40, 1500, 95), part(Kind.TAPE, 1500, 10, 1540, 240),
@@ -89,11 +89,11 @@ final class Board {
         part(Kind.ELECTROLYTIC, 842, 522, 882, 560), part(Kind.ELECTROLYTIC, 882, 522, 922, 560),
         part(Kind.AXIAL_VERTICAL, 948, 585, 962, 640),
         // logic, ROM and CPU
-        dip(1005, 570, 1092, 610, "SN7442AN"), dip(1015, 635, 1092, 670, "K555ЛА3"),
-        dip(1015, 695, 1092, 735, "K555ЛА1"), dip(1015, 760, 1092, 800, "74LS 04"),
+        dip(1005, 570, 1092, 610, "SN7442AN"), dip(1015, 635, 1092, 670, "К555ЛА3"),
+        dip(1015, 695, 1092, 735, "DL020D"), dip(1015, 760, 1092, 800, "74LS 04"),
         dip(1005, 820, 1092, 860, "SN7442AN"),
         new Part(Kind.DIP_VERTICAL, 1130, 722, 1195, 862, "U2632 DC45"),
-        new Part(Kind.DIP_VERTICAL, 1222, 700, 1298, 872, "Z8400 Z80 CPU"),
+        new Part(Kind.DIP_VERTICAL, 1222, 700, 1298, 872, "UB880D"),
         part(Kind.AXIAL, 945, 862, 1010, 880),
         part(Kind.BLACK, 1080, 470, 1100, 490), part(Kind.BLACK, 1080, 500, 1100, 520),
         part(Kind.BLACK, 1095, 535, 1125, 548),
@@ -107,7 +107,7 @@ final class Board {
         part(Kind.AXIAL, 1190, 572, 1335, 615), part(Kind.BIG, 1385, 568, 1445, 738),
         part(Kind.RESISTOR_VERTICAL, 1310, 670, 1318, 715), part(Kind.RESISTOR_VERTICAL, 1325, 670, 1333, 715),
         part(Kind.RESISTOR_VERTICAL, 1340, 670, 1348, 715), part(Kind.RESISTOR_VERTICAL, 1355, 670, 1363, 715),
-        dip(1310, 778, 1440, 814, "SAB8286"),
+        dip(1310, 778, 1440, 814, "КР580ВА86"),
         part(Kind.RESISTOR_VERTICAL, 1315, 828, 1322, 878), part(Kind.RESISTOR_VERTICAL, 1330, 828, 1337, 878),
         part(Kind.RESISTOR_VERTICAL, 1345, 828, 1352, 878), part(Kind.RESISTOR_VERTICAL, 1360, 828, 1367, 878),
         part(Kind.RESISTOR_VERTICAL, 1375, 828, 1382, 878), part(Kind.RESISTOR_VERTICAL, 1390, 828, 1397, 878),
@@ -150,7 +150,7 @@ final class Board {
     }
 
     private static Part ceramic(final double left, final double top, final double right, final double bottom) {
-        return new Part(Kind.CERAMIC, left, top, right, bottom, "K565РУ3");
+        return new Part(Kind.CERAMIC, left, top, right, bottom, "К565РУ3");
     }
 
     private void draw() {

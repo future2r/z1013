@@ -143,8 +143,10 @@ kept for the next start; full screen is not.
 The board follows the assembly plan of the main board; its proportions are 975 : 905. Its look follows the
 original boards:
 - cream base #d6cd9e with tinned track bundles
-- black DIP packages with the original part numbers
-- the RAMs K565RU3 as ceramic packages, pink with a gold lid, each with an orange disc capacitor beside it
+- black DIP packages with the part numbers of a photographed board: a mix of DDR (U2616, U214D30, D175D,
+  DL010D, DL020D, UB855D, UB880D, U2632), Soviet (К155ИР1, К555ЛА3, К555ЛА9, КР580ВА86) and imported western
+  types (SN74LS257AN, SN7442AN, 74LS04, 74LS74A, 74LS93), as on the real boards
+- the RAMs К565РУ3 as ceramic packages, pink with a gold lid, each with an orange disc capacitor beside it
 - a metal can for the HF modulator
 - the regulator MA7805 on a finned heat sink
 - blue electrolytic capacitors
@@ -164,7 +166,7 @@ Main parts in percent of the board width and height:
 | Keyboard connector X2 | 0–4 | 56–75 |
 | User port X4 | 0–4 | 79–94 |
 | PIO UB855D (vertical) | 13–21 | 59–81 |
-| RAM, 8 × K565RU3 in a column | 28–36 | 46–95 |
+| RAM, 8 × К565РУ3 in a column | 28–36 | 46–95 |
 | Reset key | 5–15 | 85–96 |
 | Monitor ROM U2632 (vertical) | 57–64 | 79–94 |
 | CPU (vertical) | 67–75 | 76–95 |
