@@ -37,6 +37,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -82,6 +83,8 @@ public final class Z1013App extends Application {
     private final StatusBar statusBar = new StatusBar(this.computer, this.surface.screen(), this.messages);
     private final ToggleButton keyboardToggle = new ToggleButton();
     private final ToggleButton sidebarToggle = new ToggleButton();
+    private final ToggleButton pictureToggle = new ToggleButton();
+    private final ToggleButton fullScreenToggle = new ToggleButton();
     private final ToggleGroup clockGroup = new ToggleGroup();
     private final ToggleButton pauseToggle = new ToggleButton();
     private final Button stepButton = new Button();
@@ -130,6 +133,10 @@ public final class Z1013App extends Application {
                 this.computer.keyboard().release();
             }
         });
+        // Esc belongs to the Z1013: only F11 leaves the full screen
+        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        stage.setFullScreenExitHint(text("fullscreen.hint"));
+        stage.fullScreenProperty().addListener((_, _, full) -> this.fullScreenToggle.setSelected(full));
         stage.setScene(scene);
         stage.show();
 
@@ -221,6 +228,12 @@ public final class Z1013App extends Application {
         icon(this.sidebarToggle, Icons.SIDEBAR, "sidebar.tooltip");
         this.sidebarToggle.setOnAction(_ ->
                 change(this.settings.withSidebarVisible(this.sidebarToggle.isSelected())));
+        icon(this.pictureToggle, Icons.PICTURE, "picture.tooltip");
+        this.pictureToggle.setOnAction(_ -> change(this.settings.withPictureOnly(this.pictureToggle.isSelected())));
+        // Without the work surface there is no keyboard to show
+        this.keyboardToggle.disableProperty().bind(this.pictureToggle.selectedProperty());
+        icon(this.fullScreenToggle, Icons.FULL_SCREEN, "fullscreen.tooltip");
+        this.fullScreenToggle.setOnAction(_ -> fullScreen(this.fullScreenToggle.isSelected()));
         final var settingsButton = icon(new Button(), Icons.SETTINGS, "settings");
         settingsButton.setOnAction(_ -> {
             final var dialog = new SettingsDialog(this.settings, this.messages);
@@ -233,6 +246,7 @@ public final class Z1013App extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         return new ToolBar(group(this.pauseToggle, this.stepButton), group(load, save, screenshot),
                 group(this.tapeMenu), group(clockSegments()), megahertz, spacer,
+                group(this.pictureToggle, this.fullScreenToggle),
                 group(this.keyboardToggle, this.sidebarToggle, settingsButton));
     }
 
@@ -312,6 +326,14 @@ public final class Z1013App extends Application {
         }
     }
 
+    // The window fills the screen or goes back; the toggle follows the stage
+    private void fullScreen(final boolean on) {
+        if (this.stage != null) {
+            this.stage.setFullScreen(on);
+        }
+        this.fullScreenToggle.setSelected(this.stage != null && this.stage.isFullScreen());
+    }
+
     // Takes new settings: shows them and stores them
     private void change(final Settings changed) {
         apply(changed);
@@ -333,6 +355,8 @@ public final class Z1013App extends Application {
         this.statusBar.showKeyboardMode(changed.keyboardMode());
         this.keyboardToggle.setSelected(changed.keyboardVisible());
         this.sidebarToggle.setSelected(changed.sidebarVisible());
+        this.pictureToggle.setSelected(changed.pictureOnly());
+        this.surface.setPictureOnly(changed.pictureOnly());
         this.clockGroup.getToggles()
                 .forEach(toggle -> toggle.setSelected(toggle.getUserData() == changed.clockRate()));
         this.cycleBudget = 0;
@@ -582,7 +606,8 @@ public final class Z1013App extends Application {
         return this.messages.getString(key);
     }
 
-    // Keys without a printable character: Ctrl+R (reset), F5 (pause), F10 (step), F12 (screenshot),
+    // Keys without a printable character: Ctrl+R (reset), F5 (pause), F9 (picture only), F10 (step),
+    // F11 (full screen), F12 (screenshot),
     // Enter, the arrows and Ctrl+letter; with key positions kept, every key that has a place on the
     // Z1013 keyboard
     private void keyPressed(final KeyEvent event) {
@@ -592,6 +617,10 @@ public final class Z1013App extends Application {
             reset();
         } else if (code == KeyCode.F5) {
             pause(!this.pauseToggle.isSelected());
+        } else if (code == KeyCode.F9) {
+            change(this.settings.withPictureOnly(!this.settings.pictureOnly()));
+        } else if (code == KeyCode.F11) {
+            fullScreen(!this.fullScreenToggle.isSelected());
         } else if (code == KeyCode.F10) {
             step();
         } else if (code == KeyCode.F12) {

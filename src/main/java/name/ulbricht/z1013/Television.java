@@ -55,6 +55,7 @@ final class Television extends Region {
     private final StackPane glass;
     private final Region glare = new Region();
     private final DropShadow shadow = new DropShadow();
+    private boolean pictureOnly;
 
     /// Creates the television set.
     ///
@@ -71,8 +72,24 @@ final class Television extends Region {
         getChildren().addAll(this.cabinet, this.glass, this.glare);
     }
 
+    /// Shows only the picture: without cabinet and glare, the glass fills the set.
+    ///
+    /// @param on `true` for the picture only
+    void setPictureOnly(final boolean on) {
+        this.pictureOnly = on;
+        this.cabinet.setVisible(!on);
+        this.glare.setVisible(!on);
+        requestLayout();
+    }
+
     @Override
     protected void layoutChildren() {
+        if (this.pictureOnly) {
+            restyle(this.glass, "-fx-background-radius: 0;");
+            this.glass.setPadding(Insets.EMPTY);
+            this.glass.resizeRelocate(0, 0, getWidth(), getHeight());
+            return;
+        }
         final var scale = Math.min(getWidth() / DESIGN_WIDTH, getHeight() / DESIGN_HEIGHT);
         final var width = DESIGN_WIDTH * scale;
         final var height = DESIGN_HEIGHT * scale;

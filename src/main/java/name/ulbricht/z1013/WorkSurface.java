@@ -1,6 +1,7 @@
 package name.ulbricht.z1013;
 
 import static name.ulbricht.z1013.Nodes.restyle;
+import static name.ulbricht.z1013.Nodes.setClass;
 
 import java.util.ResourceBundle;
 
@@ -55,6 +56,7 @@ final class WorkSurface extends Region {
     private final Region cable = new Region();
     private final Rotate cableAngle = new Rotate(CABLE_ANGLE);
     private final KeyboardView keyboard;
+    private boolean pictureOnly;
 
     /// Creates the work surface.
     ///
@@ -76,7 +78,7 @@ final class WorkSurface extends Region {
         this.resetKey.setOnAction(_ -> reset.run());
         this.resetLabel.getStyleClass().add("reset-label");
         this.resetLabel.setMouseTransparent(true);
-        getChildren().addAll(this.board, this.cable, this.television, this.keyboard, this.resetKey, this.resetLabel);
+        showParts();
         // A click on the surface takes the keyboard focus back, e.g. from the command search
         setOnMousePressed(_ -> requestFocus());
     }
@@ -88,6 +90,28 @@ final class WorkSurface extends Region {
         return this.screen;
     }
 
+    /// Shows only the picture, filling the surface on black, or the whole work surface with board,
+    /// television, keyboard and reset key.
+    ///
+    /// @param on `true` for the picture only
+    void setPictureOnly(final boolean on) {
+        this.pictureOnly = on;
+        setClass(this, "picture-only", on);
+        this.television.setPictureOnly(on);
+        showParts();
+        requestLayout();
+    }
+
+    // Only the television remains for the picture alone
+    private void showParts() {
+        if (this.pictureOnly) {
+            getChildren().setAll(this.television);
+        } else {
+            getChildren().setAll(this.board, this.cable, this.television, this.keyboard, this.resetKey,
+                    this.resetLabel);
+        }
+    }
+
     /// Returns the on-screen keyboard.
     ///
     /// @return the keyboard lying on the board
@@ -97,6 +121,10 @@ final class WorkSurface extends Region {
 
     @Override
     protected void layoutChildren() {
+        if (this.pictureOnly) {
+            this.television.resizeRelocate(0, 0, getWidth(), getHeight());
+            return;
+        }
         final var scale = Math.min(getWidth() / DESIGN_WIDTH, getHeight() / DESIGN_HEIGHT);
         final var left = (getWidth() - DESIGN_WIDTH * scale) / 2;
         final var top = (getHeight() - DESIGN_HEIGHT * scale) / 2;

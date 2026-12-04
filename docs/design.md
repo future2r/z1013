@@ -40,7 +40,10 @@ From top to bottom:
      is the real tape signal: for `L` it plays from its beginning (the label shows how far), for `S` it records the
      tape output
    - clock rate as a segmented control: 1 · 2 · 4 · Max, followed by "MHz"
-   - on the right: keyboard on/off, sidebar on/off, Settings
+   - on the right: only the picture (F9) and full screen (F11); keyboard on/off, sidebar on/off, Settings
+   - Only the picture hides board, television, keyboard and reset key: the picture fills the work surface on
+     black, with the scaling chosen. Full screen keeps toolbar, sidebar and status bar; only F11 leaves it, as
+     Esc belongs to the Z1013
    - The symbols are drawn in `Icons` (16 × 16, no library) and take the text colour of the theme; a selected
      switch shows its symbol in the accent colour.
 2. **Work area:** the board as the background, with these items on it:
@@ -132,7 +135,8 @@ The dialog has these groups:
   output; it is silent while paused and with the unlimited clock.
 
 The footer reads "Defaults: 16 KB, 2 MHz. The memory size takes effect after a reset." Buttons: Defaults, Cancel, Apply.
-The settings, the clock rate chosen in the toolbar and the keyboard and sidebar switches are kept for the next start.
+The settings, the clock rate chosen in the toolbar and the switches for keyboard, sidebar and only the picture are
+kept for the next start; full screen is not.
 
 ## Board drawing
 

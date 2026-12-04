@@ -154,6 +154,10 @@ final class ScreenshotTest {
                 surface.keyboard().update();
                 snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                         Path.of(directory, "surface-layer.png"));
+                // Only the picture, in a wide space
+                surface.setPictureOnly(true);
+                snapshot(surface, true, WorkSurface.DESIGN_WIDTH * 1.4, WorkSurface.DESIGN_HEIGHT,
+                        Path.of(directory, "surface-picture.png"));
                 done.complete(null);
             } catch (final IOException | RuntimeException e) {
                 done.completeExceptionally(e);

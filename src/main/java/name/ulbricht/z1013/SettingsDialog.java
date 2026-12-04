@@ -104,7 +104,7 @@ final class SettingsDialog extends Dialog<Settings> {
         return new Settings(selected(this.ramSize, RamSize.class), selected(this.clockRate, ClockRate.class),
                 selected(this.keyboardMode, KeyboardMode.class), selected(this.typingSpeed, TypingSpeed.class),
                 this.keyboardVisible.isSelected(),
-                current.sidebarVisible(), selected(this.phosphor, Phosphor.class),
+                current.sidebarVisible(), current.pictureOnly(), selected(this.phosphor, Phosphor.class),
                 selected(this.scaling, Scaling.class), this.glow.isSelected(), this.sound.isSelected(),
                 (int) Math.round(this.volume.getValue()));
     }

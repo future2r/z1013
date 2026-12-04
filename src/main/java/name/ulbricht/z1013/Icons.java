@@ -34,6 +34,13 @@ enum Icons {
     KEYBOARD("M0 3.5h16v9H0z M1.5 5h2v2h-2z M4.5 5h2v2h-2z M7.5 5h2v2h-2z M10.5 5h2v2h-2z M13.5 5h1v2h-1z"
             + " M1.5 8h2v2h-2z M4.5 8h7v2h-7z M12.5 8h2v2h-2z"),
 
+    /// Only the picture: a screen with a frame on its foot.
+    PICTURE("M1 1.5h14v10H1z M3 3.5v6h10v-6z M6 12.5h4v2H6z M4 14h8v1H4z"),
+
+    /// Full screen: four corners pointing outwards.
+    FULL_SCREEN("M1 1h5v1.5H2.5V6H1z M10 1h5v5h-1.5V2.5H10z M1 10h1.5v3.5H6V15H1z M13.5 10H15v5h-5v-1.5h3.5z",
+            FillRule.NON_ZERO),
+
     /// Sidebar: a window with a panel on the right.
     SIDEBAR("M1 2h14v12H1z M2.5 3.5v9h7v-9z"),
 

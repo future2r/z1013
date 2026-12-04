@@ -20,7 +20,8 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
   row; click a byte and type two hex digits to change it, also while the Z1013 runs; the ROM is read only).
 - The toolbar shows symbols in groups, their names in the tooltips: pause (F5) and single step (F10); load and save
   programs and a screenshot of the Z1013 screen as PNG (F12); the tape files; the clock rate (1, 2 or 4 MHz or
-  unlimited); the keyboard and the sidebar on and off, and the settings.
+  unlimited); only the picture without board, television and keyboard (F9) and full screen (F11, which also leaves
+  it); the keyboard and the sidebar on and off, and the settings.
 - Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
   or keep key positions, where F1 to F4 are S1 to S4; translated characters follow the monitor's key table, so digits
   also work where a program changes it, as the 3K BASIC does for `INPUT`), the typing speed of translated characters

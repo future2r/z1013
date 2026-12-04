@@ -38,6 +38,11 @@
     -fx-background-color: -z-surface;
 }
 
+/* Only the picture: black around it, so that the glass looks black too */
+.work-surface.picture-only {
+    -fx-background-color: black;
+}
+
 /* The picture tube of the television: dark, slightly translucent glass through which the board
    shows, and over the picture a glare from the top left with darker, curved edges. The radii
    follow the size of the set (Television). */

@@ -62,7 +62,8 @@ examples and ROMs: `README.md`.
   -Dscreenshot=<file>` writes the whole window in English after the monitor command `D F000 F07F`;
   `-Dshots=<directory>` writes the work surface (`surface-light.png`, `surface-dark.png`,
   `surface-small.png` at 60 %, `surface-layer.png` with S1 selected and Enter down,
-  `surface-amber.png` with amber, whole multiples and glow), the toolbar (`toolbar-…`), the status
+  `surface-amber.png` with amber, whole multiples and glow, `surface-picture.png` with only the
+  picture), the toolbar (`toolbar-…`), the status
   bar (`status-…`, dark: paused), the settings dialog (`settings-…`) and the sidebar tabs (`state-…`, `commands-…`, `memory-…` with
   two bytes written and one half typed). Check visible
   changes with it.
@@ -112,6 +113,8 @@ examples and ROMs: `README.md`.
   `SymbolsTest` checks the call names against the jump table in the ROM (F108).
 - `StatusBar` (run state, measured clock and speed in percent of 2 MHz, frames per second, RAM and
   monitor, keyboard input, screen scale) is refreshed ten times a second, always.
+- Only the picture (F9, `WorkSurface.setPictureOnly`) keeps just the `Television`, whose glass then
+  fills the surface on black; full screen (F11) is `Stage.setFullScreen` with Esc left to the Z1013.
 - Pause (F5) stops running the computer in `frame()`; Step (F10, only while paused) is
   `Z1013.run(1)`, one instruction plus an interrupt it accepts, and shows screen and state at once.
   The time paused is not caught up.
@@ -124,7 +127,7 @@ examples and ROMs: `README.md`.
   each frame without blocking, drops what does not fit and removes the constant level with a
   high-pass. Silent while paused and with the unlimited clock.
 - `Settings` is a record (RAM size, `ClockRate`, `KeyboardMode`, `TypingSpeed`, keyboard and sidebar shown,
-  `Phosphor`, `Scaling`, glow, sound and volume) stored in the preferences node `name/ulbricht/z1013/settings`;
+  picture only, `Phosphor`, `Scaling`, glow, sound and volume) stored in the preferences node `name/ulbricht/z1013/settings`;
   unknown values fall back to the defaults. `SettingsDialog` edits it, the toolbar changes the
   clock rate and the switches; every change is applied (`Z1013App.apply`) and saved at once.
   Tests use `InMemoryPreferencesFactory` (src/test), set via `test.jvm.options`. With key
