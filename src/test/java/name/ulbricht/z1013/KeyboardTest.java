@@ -127,24 +127,6 @@ final class KeyboardTest {
     }
 
     @Test
-    void slowTypingHoldsAndRestsLonger() {
-        this.keyboard.setSpeed(TypingSpeed.SLOW);
-        this.keyboard.type("A");
-        this.keyboard.tick(1);
-        this.keyboard.selectColumn(1);
-        assertEquals(0x0E, this.keyboard.rows());
-        // Held for 80 ms, then 120 ms without a key at 2 MHz
-        this.keyboard.tick(159_998);
-        assertEquals(0x0E, this.keyboard.rows());
-        this.keyboard.tick(1);
-        assertEquals(NO_KEY, this.keyboard.rows());
-        this.keyboard.tick(239_999);
-        assertTrue(this.keyboard.typing());
-        this.keyboard.tick(1);
-        assertFalse(this.keyboard.typing());
-    }
-
-    @Test
     void namesAndPressedKeys() {
         assertEquals("@", Keyboard.keyName(0));
         assertEquals("W", Keyboard.keyName(23));
@@ -164,12 +146,70 @@ final class KeyboardTest {
         assertEquals(List.of(), this.keyboard.pressedKeys());
         this.keyboard.tick(1);
         assertEquals(List.of(1), this.keyboard.pressedKeys());
+        // The program reads A
+        this.keyboard.selectColumn(1);
+        this.keyboard.rows();
         this.keyboard.tick(80_000);
         this.keyboard.tick(80_000);
         this.keyboard.tick(1);
         assertEquals(List.of(Keyboard.S1), this.keyboard.pressedKeys());
         this.keyboard.tick(40_000);
         assertEquals(List.of(0, Keyboard.S1), this.keyboard.pressedKeys());
+    }
+
+    @Test
+    void strokeStaysDownUntilTheProgramReadsIt() {
+        this.keyboard.type("A");
+        this.keyboard.tick(1);
+        // Long after its time, A is still down: the program has not looked at its column
+        this.keyboard.tick(500_000);
+        this.keyboard.selectColumn(0);
+        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(List.of(1), this.keyboard.pressedKeys());
+        this.keyboard.selectColumn(1);
+        assertEquals(0x0E, this.keyboard.rows());
+        // Read, it stays down a little longer for the monitor's second read, then the rest follows
+        this.keyboard.tick((int) Keyboard.AFTER_READ - 1);
+        assertEquals(0x0E, this.keyboard.rows());
+        this.keyboard.tick(1);
+        assertEquals(List.of(), this.keyboard.pressedKeys());
+        this.keyboard.tick(80_000);
+        assertFalse(this.keyboard.typing());
+    }
+
+    @Test
+    void strokeNeverReadGoesUpAfterTheLongestWait() {
+        this.keyboard.type("A");
+        this.keyboard.tick(1);
+        this.keyboard.tick((int) Keyboard.MAX_WAIT - 2);
+        assertEquals(List.of(1), this.keyboard.pressedKeys());
+        this.keyboard.tick(1);
+        assertEquals(List.of(), this.keyboard.pressedKeys());
+    }
+
+    @Test
+    void releasedKeyStaysDownUntilTheProgramReadsIt() {
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.set(Keyboard.ENTER, false);
+        this.keyboard.tick(500_000);
+        this.keyboard.selectColumn(7);
+        assertEquals(0x07, this.keyboard.rows());
+        this.keyboard.tick((int) Keyboard.AFTER_READ - 1);
+        assertEquals(0x07, this.keyboard.rows());
+        this.keyboard.tick(1);
+        assertEquals(NO_KEY, this.keyboard.rows());
+        // Never read, it goes up after the longest wait
+        this.keyboard.set(Keyboard.SPACE, true);
+        this.keyboard.set(Keyboard.SPACE, false);
+        this.keyboard.tick((int) Keyboard.MAX_WAIT - 1);
+        assertEquals(List.of(Keyboard.SPACE), this.keyboard.pressedKeys());
+        this.keyboard.tick(1);
+        assertEquals(List.of(), this.keyboard.pressedKeys());
+        // Released at once when the window loses the focus
+        this.keyboard.set(Keyboard.LEFT, true);
+        this.keyboard.set(Keyboard.LEFT, false);
+        this.keyboard.release();
+        assertEquals(List.of(), this.keyboard.pressedKeys());
     }
 
     @Test

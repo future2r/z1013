@@ -79,8 +79,8 @@ examples and ROMs: `README.md`.
   A `basic-3k` file is what `CSAVE` writes: a 32-byte block (start, end, name at 16) and the work
   area from 1000. Headersave files of type `b` become one by clearing bytes 4–15 (run address, type,
   mark); otherwise `Tape` skips the header and `CLOAD` misses its first block.
-  KC-BASIC (`J 300`) polls the keyboard itself and waits ~0.1 s after a key, so it loses keys typed
-  at `TypingSpeed.NORMAL` (80 ms a character); tests set `TypingSpeed.SLOW` (200 ms) for it.
+  KC-BASIC (`J 300`) polls the keyboard itself and waits ~0.16 s after a key; it gets every typed
+  key only because a key stays down until it is read (`kcBasicTakesKeysTypedAtNormalSpeed`).
   Its tape routines (0100–02FF) are its own, so `basic-kc` holds WAV recordings: each block is a leader of 1-bit waves (6000 for the first block, 160 for
   the others), a separator wave, then the block number, 128 bytes and their sum, each byte as 8
   bits from bit 0 followed by a separator. A wave is high for 16·E+47 cycles and low ~93 longer,
@@ -99,7 +99,9 @@ examples and ROMs: `README.md`.
   `KeyboardView` at the bottom right with a ribbon cable to X2. The keyboard sets its font size to
   1 % of its width and its CSS uses `em` throughout, so it scales as one piece. A click on S1–S4
   selects a layer (until clicked again); other clicks go to `Keyboard.strike`, so they queue
-  after typed text and use the same timing.
+  after typed text and use the same timing. A typed or struck key, and a key released in positional
+  mode, stays down until the CPU has read its column (`Keyboard.rows`), then `AFTER_READ` longer for
+  the monitor's double read, at most `MAX_WAIT`; Mazogs polls only every 256 ms (`ExamplesTest`).
   `ScreenView` enlarges the 256 × 256 pixels pixel by pixel to the next whole multiple of 256 and
   then scales down smoothly, so every Z1013 pixel keeps the same size.
 - Sidebar: `StatePanel` (registers, flags, `Disassembler` around PC, memory map, PIO and
@@ -128,7 +130,7 @@ examples and ROMs: `README.md`.
   `Speaker`, which averages the levels per sample; `SoundOutput` (javax.sound, 44.1 kHz) plays them
   each frame without blocking, drops what does not fit and removes the constant level with a
   high-pass. Silent while paused and with the unlimited clock.
-- `Settings` is a record (RAM size, `ClockRate`, `KeyboardMode`, `TypingSpeed`, keyboard and sidebar shown,
+- `Settings` is a record (RAM size, `ClockRate`, `KeyboardMode`, keyboard and sidebar shown,
   picture only, `Phosphor` (white by default), `Scaling`, glow, scan lines, sound and volume) stored in the preferences node `name/ulbricht/z1013/settings`;
   unknown values fall back to the defaults. `SettingsDialog` edits it, the toolbar changes the
   clock rate and the switches; every change is applied (`Z1013App.apply`) and saved at once.

@@ -9,7 +9,6 @@ import java.util.prefs.Preferences;
 /// @param ramSize the amount of RAM, effective after a reset
 /// @param clockRate the clock rate
 /// @param keyboardMode how the PC keyboard drives the Z1013 keyboard
-/// @param typingSpeed how fast translated characters are typed
 /// @param keyboardVisible whether the on-screen keyboard is shown
 /// @param sidebarVisible whether the sidebar is shown
 /// @param pictureOnly whether the work surface shows only the picture, without board, television and keyboard
@@ -19,16 +18,16 @@ import java.util.prefs.Preferences;
 /// @param scanLines whether the lines of the picture show, as on a tube
 /// @param sound whether the sound is on
 /// @param volume the volume, 0 to 100
-record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode, TypingSpeed typingSpeed,
+record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         boolean keyboardVisible, boolean sidebarVisible, boolean pictureOnly, Phosphor phosphor, Scaling scaling,
         boolean glow, boolean scanLines,
         boolean sound, int volume) {
 
-    /// The defaults: 16 KB, 2 MHz, translated characters typed at normal speed, keyboard and sidebar
+    /// The defaults: 16 KB, 2 MHz, translated characters, keyboard and sidebar
     /// shown, the whole work surface, white as on the black-and-white television most Z1013 were connected to,
     /// smooth scaling, no glow, no scan lines, sound on at half volume.
     static final Settings DEFAULTS = new Settings(RamSize.SIXTEEN_KB, ClockRate.TWO_MHZ, KeyboardMode.TRANSLATE,
-            TypingSpeed.NORMAL, true, true, false, Phosphor.WHITE, Scaling.SMOOTH, false, false, true,
+            true, true, false, Phosphor.WHITE, Scaling.SMOOTH, false, false, true,
             50);
 
     /// The loudest volume.
@@ -37,7 +36,6 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     private static final String RAM_SIZE = "ramSize";
     private static final String CLOCK_RATE = "clockRate";
     private static final String KEYBOARD_MODE = "keyboardMode";
-    private static final String TYPING_SPEED = "typingSpeed";
     private static final String KEYBOARD_VISIBLE = "keyboardVisible";
     private static final String SIDEBAR_VISIBLE = "sidebarVisible";
     private static final String PICTURE_ONLY = "pictureOnly";
@@ -56,7 +54,6 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         return new Settings(read(node, RAM_SIZE, DEFAULTS.ramSize),
                 read(node, CLOCK_RATE, DEFAULTS.clockRate),
                 read(node, KEYBOARD_MODE, DEFAULTS.keyboardMode),
-                read(node, TYPING_SPEED, DEFAULTS.typingSpeed),
                 node.getBoolean(KEYBOARD_VISIBLE, DEFAULTS.keyboardVisible),
                 node.getBoolean(SIDEBAR_VISIBLE, DEFAULTS.sidebarVisible),
                 node.getBoolean(PICTURE_ONLY, DEFAULTS.pictureOnly),
@@ -75,7 +72,6 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         node.put(RAM_SIZE, this.ramSize.name());
         node.put(CLOCK_RATE, this.clockRate.name());
         node.put(KEYBOARD_MODE, this.keyboardMode.name());
-        node.put(TYPING_SPEED, this.typingSpeed.name());
         node.putBoolean(KEYBOARD_VISIBLE, this.keyboardVisible);
         node.putBoolean(SIDEBAR_VISIBLE, this.sidebarVisible);
         node.putBoolean(PICTURE_ONLY, this.pictureOnly);
@@ -97,7 +93,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param rate the clock rate
     /// @return the changed settings
     Settings withClockRate(final ClockRate rate) {
-        return new Settings(this.ramSize, rate, this.keyboardMode, this.typingSpeed, this.keyboardVisible,
+        return new Settings(this.ramSize, rate, this.keyboardMode, this.keyboardVisible,
                 this.sidebarVisible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.scanLines,
                 this.sound, this.volume);
     }
@@ -107,7 +103,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param visible whether the keyboard is shown
     /// @return the changed settings
     Settings withKeyboardVisible(final boolean visible) {
-        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed, visible,
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, visible,
                 this.sidebarVisible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.scanLines,
                 this.sound, this.volume);
     }
@@ -117,7 +113,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param visible whether the sidebar is shown
     /// @return the changed settings
     Settings withSidebarVisible(final boolean visible) {
-        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed,
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode,
                 this.keyboardVisible, visible, this.pictureOnly, this.phosphor, this.scaling, this.glow,
                 this.scanLines, this.sound, this.volume);
     }
@@ -127,7 +123,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @param only whether only the picture is shown
     /// @return the changed settings
     Settings withPictureOnly(final boolean only) {
-        return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed,
+        return new Settings(this.ramSize, this.clockRate, this.keyboardMode,
                 this.keyboardVisible, this.sidebarVisible, only, this.phosphor, this.scaling, this.glow,
                 this.scanLines, this.sound, this.volume);
     }

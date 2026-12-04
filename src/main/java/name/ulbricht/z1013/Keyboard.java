@@ -27,7 +27,14 @@ import java.util.function.IntUnaryOperator;
 /// of one or two keys, held and then released long enough for the monitor's polling and
 /// debouncing. A shift key goes down first, as a person types: the monitor scans the columns
 /// one after the other and would otherwise see the key without its shift. The timing counts
-/// clock cycles, so it does not depend on the speed of the emulation; the [TypingSpeed] sets it.
+/// clock cycles, so it does not depend on the speed of the emulation: at 2 MHz a stroke is held for
+/// 40 ms and followed by 40 ms without a key, 12.5 characters a second.
+///
+/// A key goes up only after the program has read it: until the CPU has read the rows of its
+/// column while it is down, a typed or struck key stays down after its time, and a held key
+/// released on the PC stays down, for at most [#MAX_WAIT] clock cycles. Programs that look at
+/// the keyboard only now and then, such as Mazogs every 256 ms, would otherwise miss a short
+/// press; on the original one holds such a key until something happens.
 ///
 /// The monitor finds the character of a key in a table in RAM, three base codes (rows 0–2) for
 /// each shift key and for no shift key. Programs may rearrange it: the 3K BASIC swaps the
@@ -52,11 +59,22 @@ final class Keyboard {
     /// The character code of DEL, the last code the keyboard produces (S2 with `G`).
     static final char DELETE = 0x7F;
 
-    // Phases of a typed stroke, their lengths set by the typing speed: the shift key alone (longer
-    // than one scan of all columns), then both keys, then nothing
+    /// The longest a key stays down waiting for the program to read it: 1 second at 2 MHz.
+    static final long MAX_WAIT = 2_000_000;
+
+    /// How long a key stays down after the program has first read it, at least: 10 ms at 2 MHz.
+    /// The monitor reads each column twice and takes a key only if both agree, and repeats that,
+    /// so a key must not go up right after the first read.
+    static final long AFTER_READ = 20_000;
+
+    // Phases of a typed stroke and their clock cycles: the shift key alone (longer than one scan of
+    // all columns), then both keys, then nothing
     private static final int SHIFT = 0;
     private static final int HOLD = 1;
     private static final int RELEASE = 2;
+    private static final long SHIFT_CYCLES = 40_000;
+    private static final long HOLD_CYCLES = 80_000;
+    private static final long RELEASE_CYCLES = 80_000;
     private static final String[] ROW_THREE = {"S1", "S2", "S3", "S4", "←", "SP", "→", "ENT"};
     private static final int ROWS = 4;
     private static final int COLUMNS = 8;
@@ -74,12 +92,22 @@ final class Keyboard {
 
     private final IntUnaryOperator memory;
     private final boolean[] held = new boolean[KEYS];
+    // Held keys the program has read since they went down, and those released on the PC that
+    // wait to be read, with the clock cycles they have waited
+    private final boolean[] read = new boolean[KEYS];
+    private final boolean[] releasing = new boolean[KEYS];
+    private final long[] waited = new long[KEYS];
+    private final long[] afterRead = new long[KEYS];
+    private int waiting;
     private final Queue<Stroke> strokes = new ArrayDeque<>();
     private int[] stroke;
     private int phase;
     private long remaining;
+    // Whether the program has read the key of the stroke, and how long it has been held
+    private boolean strokeRead;
+    private long strokeHeld;
+    private long strokeAfterRead;
     private int column;
-    private TypingSpeed speed = TypingSpeed.NORMAL;
 
     /// Creates a keyboard that types with the monitor's normal layout.
     Keyboard() {
@@ -93,30 +121,40 @@ final class Keyboard {
         this.memory = memory;
     }
 
-    /// Sets how fast typed text and struck keys are typed, from the next stroke on.
-    ///
-    /// @param speed the typing speed
-    void setSpeed(final TypingSpeed speed) {
-        this.speed = speed;
-    }
-
-    /// Holds a key down or releases it, as with the on-screen keyboard or the PC keyboard in
-    /// positional mode.
+    /// Holds a key down or releases it, as with the PC keyboard in positional mode. A released
+    /// key the program has not read yet stays down until it does, for at most [#MAX_WAIT] clock
+    /// cycles.
     ///
     /// @param key the key, `row * 8 + column`
     /// @param down `true` to press, `false` to release
     void set(final int key, final boolean down) {
-        this.held[key] = down;
+        if (this.releasing[key]) {
+            this.releasing[key] = false;
+            this.waiting--;
+        }
+        if (down) {
+            this.held[key] = true;
+            this.read[key] = false;
+        } else if (this.held[key] && !this.read[key]) {
+            this.releasing[key] = true;
+            this.waited[key] = 0;
+            this.afterRead[key] = 0;
+            this.waiting++;
+        } else {
+            this.held[key] = false;
+        }
     }
 
-    /// Releases the keys held down, as when the window loses the focus; typed text goes on.
+    /// Releases the keys held down at once, as when the window loses the focus; typed text goes on.
     void release() {
         Arrays.fill(this.held, false);
+        Arrays.fill(this.releasing, false);
+        this.waiting = 0;
     }
 
     /// Releases all keys and forgets the text not yet typed.
     void clear() {
-        Arrays.fill(this.held, false);
+        release();
         this.strokes.clear();
         this.stroke = null;
     }
@@ -152,6 +190,19 @@ final class Keyboard {
     ///
     /// @param cycles the clock cycles that passed
     void tick(final int cycles) {
+        for (var key = 0; this.waiting > 0 && key < KEYS; key++) {
+            if (this.releasing[key]) {
+                this.waited[key] += cycles;
+                if (this.read[key]) {
+                    this.afterRead[key] += cycles;
+                }
+                if (this.read[key] && this.afterRead[key] >= AFTER_READ || this.waited[key] >= MAX_WAIT) {
+                    this.held[key] = false;
+                    this.releasing[key] = false;
+                    this.waiting--;
+                }
+            }
+        }
         if (this.stroke == null) {
             if (this.strokes.isEmpty()) {
                 return;
@@ -159,16 +210,28 @@ final class Keyboard {
             final var next = this.strokes.remove();
             this.stroke = next.keys() != null ? next.keys() : keysFor(next.character(), this.memory);
             this.phase = this.stroke.length > 1 ? SHIFT : HOLD;
-            this.remaining = this.phase == SHIFT ? this.speed.shiftCycles() : this.speed.holdCycles();
+            this.remaining = this.phase == SHIFT ? SHIFT_CYCLES : HOLD_CYCLES;
+            this.strokeRead = false;
+            this.strokeHeld = 0;
+            this.strokeAfterRead = 0;
         }
         this.remaining -= cycles;
+        if (this.phase == HOLD) {
+            this.strokeHeld += cycles;
+            if (this.strokeRead) {
+                this.strokeAfterRead += cycles;
+            }
+        }
         if (this.remaining <= 0) {
             if (this.phase == SHIFT) {
                 this.phase = HOLD;
-                this.remaining = this.speed.holdCycles();
+                this.remaining = HOLD_CYCLES;
             } else if (this.phase == HOLD) {
-                this.phase = RELEASE;
-                this.remaining = this.speed.releaseCycles();
+                // Up only a while after the program has read the key, or after waiting too long
+                if (this.strokeRead && this.strokeAfterRead >= AFTER_READ || this.strokeHeld >= MAX_WAIT) {
+                    this.phase = RELEASE;
+                    this.remaining = RELEASE_CYCLES;
+                }
             } else {
                 this.stroke = null;
             }
@@ -210,14 +273,22 @@ final class Keyboard {
         return key < S1 ? String.valueOf((char) ('@' + key)) : ROW_THREE[key - S1];
     }
 
-    /// Returns the rows of the selected column.
+    /// Returns the rows of the selected column, as the CPU reads them; the keys down in it count
+    /// as read by the program.
     ///
     /// @return bits 0–3, 0 for a pressed key
     int rows() {
         var rows = 0x0F;
         for (var row = 0; row < ROWS; row++) {
-            if (pressed(row * COLUMNS + this.column)) {
+            final var key = row * COLUMNS + this.column;
+            if (pressed(key)) {
                 rows &= ~(1 << row);
+                if (this.held[key]) {
+                    this.read[key] = true;
+                }
+                if (this.phase == HOLD && this.stroke != null && this.stroke[this.stroke.length - 1] == key) {
+                    this.strokeRead = true;
+                }
             }
         }
         return rows;

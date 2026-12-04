@@ -80,6 +80,24 @@ final class ExamplesTest {
         type(" ");
         // The game asks which way the player sets out
         assertTrue(screenText().contains("WHICH WAY ? PRESS L OR R"), screenText());
+        // L sets out; the game checks the distance and shows the situation report, a key goes
+        // back to the game
+        type("L");
+        this.computer.run(ONE_SECOND * 2);
+        assertTrue(screenText().contains("PRESS ANY KEY FOR THE GAME"), screenText());
+        type(" ");
+        this.computer.run(ONE_SECOND * 2);
+        // In the game it looks at the keyboard only every 256 ms; a key struck once stays down
+        // until it has, so every single stroke of Y brings the report, at whatever moment
+        for (var stroke = 0; stroke < 4; stroke++) {
+            this.computer.run(ONE_SECOND / 1000 * 37);
+            assertFalse(screenText().contains("SITUATION REPORT"), "before stroke " + stroke + "\n" + screenText());
+            type("Y");
+            this.computer.run(ONE_SECOND * 2);
+            assertTrue(screenText().contains("PRESS ANY KEY FOR THE GAME"), "stroke " + stroke + "\n" + screenText());
+            type(" ");
+            this.computer.run(ONE_SECOND * 2);
+        }
     }
 
     @ParameterizedTest
@@ -117,8 +135,6 @@ final class ExamplesTest {
         assertTrue(screenText().contains("MEMORY SIZE?"), screenText());
         type("\r");
         assertTrue(screenText().contains("BYTES FREE"), screenText());
-        // It reads the keyboard itself and waits after a key, so it needs the slow typing speed
-        this.computer.keyboard().setSpeed(TypingSpeed.SLOW);
         type("10 PRINT \"HALLO\",6*7\r");
         type("RUN\r");
         final var screen = screenText();
@@ -126,13 +142,14 @@ final class ExamplesTest {
     }
 
     @Test
-    void kcBasicMissesKeysTypedAtNormalSpeed() throws IOException {
+    void kcBasicTakesKeysTypedAtNormalSpeed() throws IOException {
         this.computer.run(ONE_SECOND);
         Program.read(Files.readAllBytes(EXAMPLES.resolve("machine-code/KC Basic 10K.z80"))).load(this.computer);
         type("J 300\r");
         type("\r");
+        // It waits about 160 ms after a key before it looks again; the next key waits for that
         type("10 PRINT \"HALLO\"\r");
-        assertFalse(screenText().contains("10 PRINT \"HALLO\""), screenText());
+        assertTrue(screenText().contains(">10 PRINT \"HALLO\""), screenText());
     }
 
     @Test
@@ -161,7 +178,6 @@ final class ExamplesTest {
         type("J 300\r");
         type("\r");
         // KC-BASIC loads with routines of its own, so the tape is a recording; Enter at the tone
-        this.computer.keyboard().setSpeed(TypingSpeed.SLOW);
         type("CLOAD \"" + name + "\"\r");
         type("\r");
         final var cassette = this.computer.cassette();

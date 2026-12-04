@@ -345,7 +345,6 @@ public final class Z1013App extends Application {
             this.computer.keyboard().release();
         }
         this.settings = changed;
-        this.computer.keyboard().setSpeed(changed.typingSpeed());
         this.computer.setRamSize(changed.ramSize());
         // Unlimited, the tape still runs at the original's speed in clock cycles
         final var hertz = changed.clockRate().hertz();

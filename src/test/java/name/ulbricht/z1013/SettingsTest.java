@@ -25,7 +25,7 @@ final class SettingsTest {
     @Test
     void savedSettingsAreReadBack() {
         final var settings = new Settings(RamSize.SIXTY_FOUR_KB, ClockRate.UNLIMITED, KeyboardMode.POSITIONS,
-                TypingSpeed.SLOW, false, false, true, Phosphor.AMBER, Scaling.INTEGER, true, true, false, 80);
+                false, false, true, Phosphor.AMBER, Scaling.INTEGER, true, true, false, 80);
         settings.save(this.node);
         assertEquals(settings, Settings.load(this.node));
     }
@@ -49,7 +49,7 @@ final class SettingsTest {
         final var settings = Settings.DEFAULTS.withClockRate(ClockRate.FOUR_MHZ).withKeyboardVisible(false)
                 .withSidebarVisible(false).withPictureOnly(true);
         assertEquals(new Settings(RamSize.SIXTEEN_KB, ClockRate.FOUR_MHZ, KeyboardMode.TRANSLATE,
-                TypingSpeed.NORMAL, false, false, true, Phosphor.WHITE, Scaling.SMOOTH, false, false, true, 50),
+                false, false, true, Phosphor.WHITE, Scaling.SMOOTH, false, false, true, 50),
                 settings);
     }
 }
