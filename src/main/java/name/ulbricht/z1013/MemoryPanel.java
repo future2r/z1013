@@ -154,8 +154,10 @@ final class MemoryPanel {
         }
         final var selected = this.editor.selected();
         final var value = this.computer.read(selected);
+        final var name = Symbols.name(selected);
         this.info.setText(this.message != null ? this.message
-                : String.format(text("memory.info"), selected, value, value, region(selected)));
+                : String.format(text("memory.info"), selected, value, value, region(selected))
+                        + (name.isEmpty() ? "" : " · " + name));
         setClass(this.info, "error", this.message != null);
     }
 

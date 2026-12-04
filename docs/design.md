@@ -57,7 +57,9 @@ From top to bottom:
 **State:**
 - CPU registers including the alternate set, IX, IY, SP, PC, I and R
 - flags S Z H P/V N C as single letters
-- disassembly around PC
+- disassembly around PC; a monitor call `RST 20h` takes the number in the byte after it and shows the name
+  of the call (`RST 20h ; OUTCH`), and addresses of monitor routines and of the cells of its work area
+  (0000–00FF) show their names from the monitor listing (`CALL F2F4h ; INHEX`, `LD (001Bh),HL ; ARG1`)
 - memory map: RAM, free, video RAM EC00–EFFF, ROM F000–F7FF
 - PIO ports A and B
 - performance
@@ -69,7 +71,7 @@ From top to bottom:
   ROM and addresses without memory grey
 - a clicked byte takes two hex digits and is written at once, also while the Z1013 runs; then the next byte is
   selected. Arrows move, Page Up and Page Down page, Esc drops a digit
-- below: address, value in hex and decimal and the kind of memory of the selected byte
+- below: address, value in hex and decimal, the kind of memory and the name of the selected byte, if it has one
 
 **Commands:**
 - a search field

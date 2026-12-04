@@ -27,16 +27,16 @@ final class DisassemblerTest {
         assertInstruction("D3 08", "OUT (08h),A");
         assertInstruction("DB 02", "IN A,(02h)");
         assertInstruction("21 34 12", "LD HL,1234h");
-        assertInstruction("22 1B 00", "LD (001Bh),HL");
+        assertInstruction("22 1B 00", "LD (001Bh),HL ; ARG1");
         assertInstruction("3A 00 EC", "LD A,(EC00h)");
         assertInstruction("76", "HALT");
         assertInstruction("7E", "LD A,(HL)");
         assertInstruction("A8", "XOR B");
         assertInstruction("FE 0F", "CP 0Fh");
-        assertInstruction("C3 00 F0", "JP F000h");
+        assertInstruction("C3 00 F0", "JP F000h ; INIT");
         assertInstruction("F2 AC F0", "JP P,F0ACh");
-        assertInstruction("CD 30 F1", "CALL F130h");
-        assertInstruction("E7", "RST 20h");
+        assertInstruction("CD 30 F1", "CALL F130h ; INKEY");
+        assertInstruction("EF", "RST 28h");
         assertInstruction("F5", "PUSH AF");
         assertInstruction("08", "EX AF,AF'");
         assertInstruction("E9", "JP (HL)");
@@ -47,6 +47,34 @@ final class DisassemblerTest {
         assertInstruction("20 0A", "JR NZ,100Ch");
         assertInstruction("18 FE", "JR 1000h");
         assertInstruction("10 F0", "DJNZ 0FF2h");
+    }
+
+    @Test
+    void monitorCallsTakeTheirNumber() {
+        assertInstruction("E7 00", "RST 20h ; OUTCH");
+        assertInstruction("E7 03", "RST 20h ; INHEX");
+        assertInstruction("E7 13", "RST 20h ; ALFA");
+        assertInstruction("E7 2A", "RST 20h ; DB 2Ah");
+    }
+
+    @Test
+    void addressesWithANameGetIt() {
+        assertInstruction("2A 1C 00", "LD HL,(001Ch) ; ARG1+1");
+        assertInstruction("32 27 00", "LD (0027h),A ; KYBTS");
+        assertInstruction("CD F4 F2", "CALL F2F4h ; INHEX");
+        assertInstruction("21 00 10", "LD HL,1000h");
+    }
+
+    @Test
+    void monitorCallsKeepTheFollowingInstructionsInPlace() {
+        // INCH, then OUTCH with the character read, then a return
+        final var bytes = HexFormat.of().parseHex("E701E700C9");
+        System.arraycopy(bytes, 0, this.memory, 0x0100, bytes.length);
+        final var lines = this.disassembler.around(0x0102, 1, 3);
+        assertEquals("RST 20h ; INCH", lines.get(0).text());
+        assertEquals(0x0102, lines.get(1).address());
+        assertEquals("RST 20h ; OUTCH", lines.get(1).text());
+        assertEquals("RET", lines.get(2).text());
     }
 
     @Test
@@ -61,7 +89,7 @@ final class DisassemblerTest {
     void extendedInstructions() {
         assertInstruction("ED B0", "LDIR");
         assertInstruction("ED 52", "SBC HL,DE");
-        assertInstruction("ED 5B 1D 00", "LD DE,(001Dh)");
+        assertInstruction("ED 5B 1D 00", "LD DE,(001Dh) ; ARG2");
         assertInstruction("ED 56", "IM 1");
         assertInstruction("ED 4D", "RETI");
         assertInstruction("ED 70", "IN (C)");

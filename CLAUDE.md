@@ -105,6 +105,11 @@ examples and ROMs: `README.md`.
   view of `HexEditor`: shown rows, selection, typed digit; writes through `Z1013.write` only where
   `Z1013.writable`; `HexEditorTest`). While a text field or the hex bytes have the focus, the keys
   belong to them, not to the Z1013. A reset clears the marks of written bytes.
+- `Symbols` holds the names of monitor 2.02 from its commented listing: the calls `RST 20h` with
+  the number in the next byte (00h–13h), the routines they jump to and the cells of the work area
+  0000–00FF. `Disassembler` reads `E7 nn` as one instruction (`RST 20h ; OUTCH`) and adds the name of
+  the first address operand as a comment; `MemoryPanel` shows the name of the selected byte.
+  `SymbolsTest` checks the call names against the jump table in the ROM (F108).
 - `StatusBar` (run state, measured clock and speed in percent of 2 MHz, frames per second, RAM and
   monitor, keyboard input, screen scale) is refreshed ten times a second, always.
 - Pause (F5) stops running the computer in `frame()`; Step (F10, only while paused) is

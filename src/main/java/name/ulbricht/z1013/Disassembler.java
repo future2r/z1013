@@ -7,14 +7,16 @@ import java.util.function.IntUnaryOperator;
 /// Translates U880 machine code into Zilog mnemonics, including the undocumented instructions
 /// (index register halves, `SLL`, the `DDCB` forms that copy the result into a register).
 ///
-/// Numbers are hexadecimal with the suffix `h`, as in `LD A,0Fh` and `JP F000h`.
+/// Numbers are hexadecimal with the suffix `h`, as in `LD A,0Fh` and `JP F000h`. An address with a name
+/// of the monitor (`Symbols`) gets it as a comment, as in `CALL F2F4h ; INHEX`. A monitor call is
+/// `RST 20h` followed by the number of the call, so `E7 00` is one instruction, `RST 20h ; OUTCH`.
 final class Disassembler {
 
     /// One disassembled instruction.
     ///
     /// @param address the address of its first byte
-    /// @param length the number of bytes, 1 to 4
-    /// @param text the mnemonic with its operands
+    /// @param length the number of bytes, 1 to 4 (2 for a monitor call)
+    /// @param text the mnemonic with its operands and a comment with a name
     record Instruction(int address, int length, String text) {
     }
 
@@ -40,6 +42,7 @@ final class Disassembler {
     private static final int MEMORY = 6;
     private static final int H = 4;
     private static final int L = 5;
+    private static final int RST_20 = 0xE7;
     // How far back the search for earlier instructions goes
     private static final int LOOK_BACK = 24;
 
@@ -49,6 +52,8 @@ final class Disassembler {
     // "HL", "IX" or "IY", and the displacement of (IX+d) once read
     private String index;
     private String indexed;
+    // The first address among the operands, or -1, for its name
+    private int target;
 
     /// Creates a disassembler.
     ///
@@ -66,6 +71,7 @@ final class Disassembler {
         this.pc = this.start;
         this.index = "HL";
         this.indexed = null;
+        this.target = -1;
         var op = next();
         while (op == PREFIX_IX || op == PREFIX_IY) {
             final var following = this.memory.applyAsInt(this.pc) & 0xFF;
@@ -77,14 +83,20 @@ final class Disassembler {
             op = next();
         }
         final String text;
-        if (op == PREFIX_CB) {
+        if (op == RST_20 && "HL".equals(this.index)) {
+            final var number = next();
+            final var call = Symbols.call(number);
+            text = "RST 20h ; " + (call.isEmpty() ? String.format("DB %02Xh", number) : call);
+        } else if (op == PREFIX_CB) {
             text = bits();
         } else if (op == PREFIX_ED) {
             text = extended(next());
         } else {
             text = main(op);
         }
-        return new Instruction(this.start, (this.pc - this.start) & 0xFFFF, text);
+        final var name = this.target < 0 ? "" : Symbols.name(this.target);
+        return new Instruction(this.start, (this.pc - this.start) & 0xFFFF,
+                name.isEmpty() ? text : text + " ; " + name);
     }
 
     /// Disassembles the instructions around an address. The instructions before it are found by
@@ -131,12 +143,19 @@ final class Disassembler {
 
     private String wordOperand() {
         final var low = next();
-        return String.format("%04Xh", next() << 8 | low);
+        return address(next() << 8 | low);
     }
 
     private String relative() {
         final var offset = (byte) next();
-        return String.format("%04Xh", (this.pc + offset) & 0xFFFF);
+        return address((this.pc + offset) & 0xFFFF);
+    }
+
+    private String address(final int address) {
+        if (this.target < 0) {
+            this.target = address;
+        }
+        return String.format("%04Xh", address);
     }
 
     // (HL), or (IX+d) with the displacement read at its place in the instruction

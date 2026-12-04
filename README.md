@@ -14,7 +14,8 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
 
 - The work surface shows the circuit board, dimmed and in 2.5D. On it stand a television set with the screen and the
   keyboard, and the red reset key sits where it is on the real board.
-- A collapsible sidebar on the right has three tabs: **State** (registers, flags, disassembly, memory map, PIO),
+- A collapsible sidebar on the right has three tabs: **State** (registers, flags, disassembly with the names of monitor
+  calls, routines and system cells, memory map, PIO),
   **Commands** (help for the monitor commands; clicking a command types it) and **Memory** (hex view, 8 bytes per
   row; click a byte and type two hex digits to change it, also while the Z1013 runs; the ROM is read only).
 - The toolbar shows symbols in groups, their names in the tooltips: pause (F5) and single step (F10); load and save
