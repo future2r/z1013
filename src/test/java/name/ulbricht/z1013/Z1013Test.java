@@ -3,6 +3,7 @@ package name.ulbricht.z1013;
 import static name.ulbricht.z1013.Computers.ONE_SECOND;
 import static name.ulbricht.z1013.Computers.type;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -38,6 +39,23 @@ final class Z1013Test {
         final var text = screenText();
         // the address and the eight bytes, followed by their sum
         assertTrue(text.contains("F000 18 0D 21 4D 00 11 4E 00"), text);
+    }
+
+    @Test
+    void helloWorldTypedWithMRunsWithJ() {
+        // The first program of the README
+        this.computer.run(ONE_SECOND);
+        command(this.computer, "M 100");
+        command(this.computer, "E7 02 48 65 6C 6C 6F 2C 20 57 6F 72");
+        command(this.computer, "6C 64 21 8D C3 5F F0;");
+        command(this.computer, "J 100");
+        command(this.computer, "J 100");
+        final var text = screenText();
+        final var lines = text.lines().map(String::strip).toList();
+        // Printed twice, each time followed by the monitor's prompt, without its error mark ?
+        assertEquals(2, lines.stream().filter("Hello, World!"::equals).count(), text);
+        assertEquals("# J 100", lines.get(lines.indexOf("Hello, World!") + 1), text);
+        assertFalse(text.contains("?"), text);
     }
 
     @Test

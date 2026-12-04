@@ -96,6 +96,31 @@ the interpreter (`Z1013 BASIC 3K`, start `J 100` once to initialise it), go back
 monitor with reset, load the BASIC program, then restart the interpreter with `J 103`, which
 keeps the program.
 
+## A first program
+
+"Hello, World!" typed in machine code with the monitor. `M 100` shows each address with its byte
+and takes new bytes separated by spaces, Enter goes on at the next free address and `;` ends it.
+`J 100` runs the program:
+
+```
+M 100
+E7 02 48 65 6C 6C 6F 2C 20 57 6F 72
+6C 64 21 8D C3 5F F0;
+J 100
+```
+
+| Address | Bytes | Meaning |
+|---|---|---|
+| 0100 | `E7 02` | `RST 20H` with `DB 2`: the monitor's PRST7 prints the text that follows |
+| 0102 | `48 65 … 21` | `Hello, World!` in ASCII |
+| 010F | `8D` | carriage return with bit 7 set, which ends the text |
+| 0110 | `C3 5F F0` | `JP F05F`: back to the monitor's command input |
+
+The screen shows `Hello, World!` and the prompt `#` again. `D 100 112` shows the bytes. A plain
+`RET` at the end would not do: `J` jumps to the program rather than calling it, and the monitor
+would show its error mark `?`. With the editor and assembler EDAS (see below) the same program
+is written as `RST 20H`, `DB 2`, `DB 'Hello, World!'`, `DB 8DH`.
+
 ## Examples
 
 The folder `examples` comes with the application; the file dialogs open there at first, later in the
@@ -104,7 +129,8 @@ folder of the file last loaded or saved, also after a restart. In the package it
 
 | File | Contents |
 |---|---|
-| `machine-code/Basic 3K.z80` | 3K BASIC interpreter, 0100–0BFF, start `J 100`, restart keeping the program `J 103`, type `C` (manual part II B, program cassette M 0111) |
+| `machine-code/Basic 3K.z80` | 3K BASIC interpreter, 0100–0BFF, start `J 100`, restart keeping the program `J 103`, type `C` (manual part II B, program cassette M 0111); manual: `Basic 3K.md` |
+| `machine-code/EDAS.z80` | EDAS 01.01, the Robotron editor and assembler, 2800–3CDF, start `J 2800` and `J` at `NEUSTART (J):`; source lines with line numbers, `RUN` translates them to 0200 and starts them, type `C` (from a Z1013 software archive); manual with an example: `EDAS.md` |
 | `machine-code/KC Basic 10K.z80` | KC-BASIC, the 10K BASIC of the KC 85/1 adapted to the Z1013, 0100–2AFF, start `J 300` and Enter at `MEMORY SIZE?`, restart keeping the program `J 302`, type `C` (program cassette M 0111); see below |
 | `machine-code/Reassembler.z80` | Reassembler 1.02, 3600–3FEF, start `J 3600`; type the first and last address and an origin (`0` for none), such as `F000 F0FF 0`; each Enter shows the next instruction, S4 and K end it (manual part II B) |
 | `machine-code/Musikmodul.z80` | Plays the folk song "Kein schöner Land", 0100–025F, start `J 103` at 2 MHz, `J 100` at 1 MHz (manual part II B) |

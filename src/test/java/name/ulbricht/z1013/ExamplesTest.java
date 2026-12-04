@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -239,6 +240,37 @@ final class ExamplesTest {
         final var listing = screenText();
         // One instruction each time Enter is pressed
         assertTrue(listing.contains("F000 18 0D       JR   F00F"), listing);
+    }
+
+    @Test
+    void edasAssemblesAndRunsAProgram() throws IOException {
+        start("EDAS", 0x2800);
+        type("J 2800\r");
+        assertTrue(screenText().contains("NEUSTART (J):"), screenText());
+        // J clears the text buffer
+        type("J");
+        // The program of the manual: lines with numbers go into the text buffer
+        type("""
+                10 START: RST 20H\r20 DB 2\r30 DB 'HALLO'\r40 DB 8DH\r50 LD A,41H\r60 LOOP: RST 20H\r70 DB 0\r\
+                80 INC A\r90 CMP 5BH\r100 JRNZ LOOP-#\r110 JMP 2800H\r""");
+        type("LIST\r");
+        assertTrue(screenText().contains("00060 LOOP:  RST  20H"), screenText());
+        // RUN translates it to 0200 and starts it; it ends in EDAS, N keeps the text
+        type("RUN\r");
+        final var output = screenText();
+        assertTrue(output.contains("HALLO") && output.contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ"), output);
+        type("N");
+        type("ADDR LOOP\r");
+        assertTrue(screenText().contains("020AH"), screenText());
+        // SAVE writes the name and then the text to tape, LOAD reads both back into an empty buffer
+        final var saved = new ByteArrayOutputStream();
+        this.computer.tape().setOutput(saved::writeBytes);
+        type("SAVE\rHALLO\r");
+        type("KILL\r");
+        this.computer.tape().setInput(saved.toByteArray());
+        type("LOAD\rHALLO\r");
+        type("LIST 100\r");
+        assertTrue(screenText().contains("00100        JRNZ LOOP-#"), screenText());
     }
 
     @Test

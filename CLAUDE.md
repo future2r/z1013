@@ -73,7 +73,9 @@ examples and ROMs: `README.md`.
   the file dialogs open there until `Folders` has a last folder (preferences node
   `name/ulbricht/z1013/files`, key `last`, kept only while it exists; `FoldersTest`). `ExamplesTest`
   starts every example the way the README describes and checks its screen or its sound (level
-  changes at the tape output); a new example gets such a test and a row in the README.
+  changes at the tape output); a new example gets such a test and a row in the README. A
+  Markdown manual in English lies next to the 3K BASIC and EDAS (`Basic 3K.md`, `EDAS.md`), written
+  in our own words and tried in the emulator; the EDAS example in it is the one `ExamplesTest` types.
   A `basic-3k` file is what `CSAVE` writes: a 32-byte block (start, end, name at 16) and the work
   area from 1000. Headersave files of type `b` become one by clearing bytes 4–15 (run address, type,
   mark); otherwise `Tape` skips the header and `CLOAD` misses its first block.
