@@ -12,8 +12,8 @@ monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
 
 Details: [docs/design.md](docs/design.md). The emulator is one window, the "workbench":
 
-- The work surface shows the circuit board, dimmed. The screen and the keyboard lie on it, and the red reset key
-  sits where it is on the real board.
+- The work surface shows the circuit board, dimmed and in 2.5D. On it stand a television set with the screen and the
+  keyboard, and the red reset key sits where it is on the real board.
 - A collapsible sidebar on the right has three tabs: **State** (registers, flags, disassembly, memory map, PIO),
   **Commands** (help for the monitor commands; clicking a command types it) and **Memory** (hex view, 8 bytes per
   row; click a byte and type two hex digits to change it, also while the Z1013 runs; the ROM is read only).
@@ -29,7 +29,7 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
 - Sound: port B bit 7 of the PIO, the tape output, drives a speaker, as on a Z1013 with an amplifier at the tape
   socket. Programs make tones with it, and saving without a tape file sounds like the tape signal.
 - The user interface is in English and German and uses a light or dark theme, both following the system. The Z1013 screen
-  always stays black.
+  always stays black, a dark glass through which the board shows faintly.
 
 ## Requirements
 

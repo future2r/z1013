@@ -38,11 +38,18 @@
     -fx-background-color: -z-surface;
 }
 
-.bezel {
-    -fx-background-color: #3a3f46, #0b0c0e;
-    -fx-background-insets: 0, 1;
-    -fx-background-radius: 12, 11;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 40, 0, 0, 18);
+/* The picture tube of the television: dark, slightly translucent glass through which the board
+   shows, and over the picture a glare from the top left with darker, curved edges. The radii
+   follow the size of the set (Television). */
+.tv-glass {
+    -fx-background-color: rgba(11, 12, 14, 0.82);
+}
+
+.tv-glare {
+    -fx-background-color:
+        linear-gradient(from 0% 0% to 100% 100%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 40%,
+            transparent 55%),
+        radial-gradient(center 50% 50%, radius 72%, transparent 62%, rgba(0, 0, 0, 0.35));
 }
 
 .reset-key {

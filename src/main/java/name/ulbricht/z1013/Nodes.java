@@ -3,7 +3,7 @@ package name.ulbricht.z1013;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 
-/// Small helpers for the nodes of the sidebar tabs.
+/// Small helpers for nodes.
 final class Nodes {
 
     private Nodes() {
@@ -17,6 +17,17 @@ final class Nodes {
         final var label = new Label();
         label.getStyleClass().addAll("mono", styleClass);
         return label;
+    }
+
+    /// Sets the inline style of a node, but only when it changes: a new style applies the CSS again
+    /// and lays the node out again.
+    ///
+    /// @param node the node
+    /// @param style the inline style
+    static void restyle(final Node node, final String style) {
+        if (!style.equals(node.getStyle())) {
+            node.setStyle(style);
+        }
     }
 
     /// Adds or removes a style class, keeping it at most once.

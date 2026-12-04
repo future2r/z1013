@@ -36,7 +36,8 @@ examples and ROMs: `README.md`.
   `module-info.java` suppresses the `module` lint.
 - User interface texts live in `messages.properties` (English) and `messages_de.properties`;
   both have the same keys (`MessagesTest`). Light and dark theme follow the system; the Z1013
-  screen is always black.
+  screen is always black, a slightly translucent glass (`.tv-glass` in `z1013.css`) through which
+  the board shows; `ScreenView` leaves black pixels transparent.
 - Only the original monitor 2.02 from Riesa and the original 8 × 4 keyboard; no monitor switching.
   Defaults: 2 MHz, 16 KB RAM.
 - `Z1013` is the computer (CPU, memory, ports) and the CPU's `Bus`; `Display` renders the video
@@ -88,8 +89,10 @@ examples and ROMs: `README.md`.
   never edit the PNG/ICO/ICNS files by hand; after changing the motif, run the generator and commit
   its output. `AppIcons` sets them on the window, the platform profiles pass them to jpackage.
 - Work surface: `WorkSurface` scales a design of 1060 × 976 to the space available; `Board` draws
-  the assembly plan (plan coordinates, 975 × 905) on a canvas, dimmed with a `ColorAdjust`; the
-  screen sits in a bezel over the HF modulator, the reset key at its plan position, the
+  the assembly plan (plan coordinates, 975 × 905) on a canvas, in 2.5D (each part kind has a height,
+  `Board.lift`, for its shadow, side face and highlight), dimmed with a `ColorAdjust`; the
+  screen sits in a `Television` over the HF modulator (a canvas for the cabinet with the opening of
+  the tube cut out of its clip, the glass and a glare over it), the reset key at its plan position, the
   `KeyboardView` at the bottom right with a ribbon cable to X2. The keyboard sets its font size to
   1 % of its width and its CSS uses `em` throughout, so it scales as one piece. A click on S1–S4
   selects a layer (until clicked again); other clicks go to `Keyboard.strike`, so they queue

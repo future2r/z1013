@@ -16,7 +16,13 @@ import javafx.scene.layout.Region;
 /// least as large as the view, then scaled down smoothly. Every Z1013 pixel thus keeps the same
 /// size and sharp edges, also at sizes between the whole multiples. With [Scaling#INTEGER] the
 /// picture only takes whole multiples and the rest stays black.
+///
+/// Black pixels are left transparent: behind them lies the dark, slightly translucent glass of the
+/// tube (`Television`, style class `tv-glass`), through which the board shows. The characters are opaque.
 final class ScreenView extends Region {
+
+    // A black pixel as it is shown
+    private static final int TRANSPARENT = 0;
 
     private static final int SIZE = Display.SIZE;
     private static final int MAX_FACTOR = 8;
@@ -36,15 +42,18 @@ final class ScreenView extends Region {
 
     /// Creates an empty, black screen.
     ScreenView() {
-        Arrays.fill(this.pixels, Display.BLACK);
+        Arrays.fill(this.pixels, TRANSPARENT);
         getChildren().add(this.view);
     }
 
-    /// Shows a new picture.
+    /// Shows a new picture; its black pixels become transparent.
     ///
-    /// @param picture 256 × 256 ARGB pixels, row by row
+    /// @param picture 256 × 256 opaque ARGB pixels, row by row
     void show(final int[] picture) {
-        System.arraycopy(picture, 0, this.pixels, 0, this.pixels.length);
+        for (var index = 0; index < this.pixels.length; index++) {
+            final var pixel = picture[index];
+            this.pixels[index] = pixel == Display.BLACK ? TRANSPARENT : pixel;
+        }
         paint();
     }
 

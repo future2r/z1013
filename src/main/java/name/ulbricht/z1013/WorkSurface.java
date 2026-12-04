@@ -1,18 +1,19 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Nodes.restyle;
+
 import java.util.ResourceBundle;
 
-import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.scene.transform.Rotate;
 
-/// The work surface: the board, dimmed, with the screen in its bezel over the HF modulator, the
+/// The work surface: the board, dimmed, with the television set over the HF modulator, the
 /// keyboard with its ribbon cable to connector X2 and the red reset key at its real place.
 /// Everything keeps the proportions of the design and scales with the space available.
 final class WorkSurface extends Region {
@@ -25,10 +26,9 @@ final class WorkSurface extends Region {
     private static final double BOARD_X = 20;
     private static final double BOARD_Y = 14;
     private static final double BOARD_WIDTH = 1020;
-    private static final double BEZEL_X = 50;
-    private static final double BEZEL_Y = 50;
-    private static final double BEZEL_SIZE = 470;
-    private static final double BEZEL_PADDING = 12;
+    // The television set stands at the top left, over the HF modulator
+    private static final double TV_X = 24;
+    private static final double TV_Y = 20;
     private static final double KEYBOARD_X = 410;
     private static final double KEYBOARD_Y = 650;
     private static final double KEYBOARD_WIDTH = 620;
@@ -45,10 +45,11 @@ final class WorkSurface extends Region {
     // The board shows no activity and stays in the background
     private static final double DIM_SATURATION = -0.4;
     private static final double DIM_BRIGHTNESS = -0.45;
+    private static final double BOARD_SHADOW = 24;
 
     private final Canvas board = new Canvas();
     private final ScreenView screen = new ScreenView();
-    private final StackPane bezel = new StackPane(this.screen);
+    private final Television television = new Television(this.screen);
     private final Button resetKey = new Button();
     private final Label resetLabel = new Label("RESET");
     private final Region cable = new Region();
@@ -62,18 +63,20 @@ final class WorkSurface extends Region {
     /// @param messages the texts of the user interface
     WorkSurface(final Runnable reset, final Keyboard keyboard, final ResourceBundle messages) {
         getStyleClass().add("work-surface");
-        this.board.setEffect(new ColorAdjust(0, DIM_SATURATION, DIM_BRIGHTNESS, 0));
+        // The board lies a little above the surface; the light falls from the top left
+        final var dim = new ColorAdjust(0, DIM_SATURATION, DIM_BRIGHTNESS, 0);
+        dim.setInput(new DropShadow(BOARD_SHADOW, BOARD_SHADOW / 2, BOARD_SHADOW / 2, Color.rgb(0, 0, 0, 0.6)));
+        this.board.setEffect(dim);
         this.keyboard = new KeyboardView(keyboard, messages);
         this.cable.getStyleClass().add("ribbon-cable");
         this.cable.getTransforms().add(this.cableAngle);
         this.cable.visibleProperty().bind(this.keyboard.visibleProperty());
-        this.bezel.getStyleClass().add("bezel");
         this.resetKey.getStyleClass().add("reset-key");
         this.resetKey.setFocusTraversable(false);
         this.resetKey.setOnAction(_ -> reset.run());
         this.resetLabel.getStyleClass().add("reset-label");
         this.resetLabel.setMouseTransparent(true);
-        getChildren().addAll(this.board, this.cable, this.bezel, this.keyboard, this.resetKey, this.resetLabel);
+        getChildren().addAll(this.board, this.cable, this.television, this.keyboard, this.resetKey, this.resetLabel);
         // A click on the surface takes the keyboard focus back, e.g. from the command search
         setOnMousePressed(_ -> requestFocus());
     }
@@ -111,10 +114,8 @@ final class WorkSurface extends Region {
         }
         this.board.relocate(boardX, boardY);
 
-        final var bezelSize = BEZEL_SIZE * scale;
-        this.bezel.setPadding(new Insets(BEZEL_PADDING * scale));
-        this.bezel.resizeRelocate(snapPositionX(left + BEZEL_X * scale), snapPositionY(top + BEZEL_Y * scale),
-                snapSizeX(bezelSize), snapSizeY(bezelSize));
+        this.television.resizeRelocate(snapPositionX(left + TV_X * scale), snapPositionY(top + TV_Y * scale),
+                snapSizeX(Television.DESIGN_WIDTH * scale), snapSizeY(Television.DESIGN_HEIGHT * scale));
 
         final var cableWidth = CABLE_WIDTH * scale;
         restyle(this.cable, "-fx-background-color: linear-gradient(from 0px 0px to 0px " + WIRE * scale
@@ -139,13 +140,6 @@ final class WorkSurface extends Region {
         final var labelHeight = this.resetLabel.prefHeight(-1);
         this.resetLabel.resizeRelocate(snapPositionX(keyX + keyWidth + LABEL_GAP * scale),
                 snapPositionY(keyY + (keyHeight - labelHeight) / 2), this.resetLabel.prefWidth(-1), labelHeight);
-    }
-
-    // Changing the style applies the CSS again and lays out again, so only when it changes
-    private static void restyle(final Node node, final String style) {
-        if (!style.equals(node.getStyle())) {
-            node.setStyle(style);
-        }
     }
 
     @Override

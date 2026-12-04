@@ -2,12 +2,14 @@ package name.ulbricht.z1013;
 
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Paint;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
+import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
@@ -95,7 +97,8 @@ final class Board {
         part(Kind.AXIAL, 945, 862, 1010, 880),
         part(Kind.BLACK, 1080, 470, 1100, 490), part(Kind.BLACK, 1080, 500, 1100, 520),
         part(Kind.BLACK, 1095, 535, 1125, 548),
-        // power supply and bus
+        // power supply and bus; the pins of the bus connector lie under the heat sink, so it comes first
+        part(Kind.CONNECTOR_RIGHT, 1495, 520, 1545, 905),
         part(Kind.ELECTROLYTIC, 1168, 420, 1205, 460), part(Kind.ELECTROLYTIC, 1168, 475, 1205, 515),
         part(Kind.ELECTROLYTIC, 1385, 280, 1420, 318),
         part(Kind.RESISTOR_VERTICAL, 1330, 325, 1338, 365), part(Kind.RESISTOR_VERTICAL, 1350, 325, 1358, 365),
@@ -109,7 +112,6 @@ final class Board {
         part(Kind.RESISTOR_VERTICAL, 1345, 828, 1352, 878), part(Kind.RESISTOR_VERTICAL, 1360, 828, 1367, 878),
         part(Kind.RESISTOR_VERTICAL, 1375, 828, 1382, 878), part(Kind.RESISTOR_VERTICAL, 1390, 828, 1397, 878),
         part(Kind.RESISTOR_VERTICAL, 1405, 828, 1412, 878), part(Kind.RESISTOR_VERTICAL, 1420, 828, 1427, 878),
-        part(Kind.CONNECTOR_RIGHT, 1495, 520, 1545, 905),
     };
 
     private static final Color BASE = Color.web("#d6cd9e");
@@ -172,9 +174,91 @@ final class Board {
             final var y = (part.top() - TOP) * this.scale;
             final var w = (part.right() - part.left()) * this.scale;
             final var h = (part.bottom() - part.top()) * this.scale;
+            final var lift = lift(part.kind()) * this.unit;
+            final var body = body(part.kind(), x, y, w, h);
+            final var round = part.kind() == Kind.ELECTROLYTIC || part.kind() == Kind.DISC;
+            // The heat sink is built of layers and shades them itself; it only throws the soft shadow
+            final var layered = part.kind() == Kind.HEAT_SINK;
+            if (lift > 0) {
+                g.save();
+                shadow(body, lift, round, !layered);
+                g.restore();
+            }
             g.save();
             drawPart(part, x, y, w, h);
             g.restore();
+            if (lift > 0 && !layered) {
+                g.save();
+                light(body, round);
+                g.restore();
+            }
+        }
+    }
+
+    // How high a part stands above the board, in hundredths of the board width; flat parts give 0
+    private static double lift(final Kind kind) {
+        return switch (kind) {
+            case DIP, DIP_VERTICAL, CERAMIC -> 0.5;
+            case CAN, DIN -> 1.0;
+            case BLACK, DISC -> 0.4;
+            case CONNECTOR_LEFT, CONNECTOR_RIGHT, QUARTZ -> 0.8;
+            case HEAT_SINK -> 1.8;
+            case ELECTROLYTIC, BIG -> 1.4;
+            case AXIAL, AXIAL_VERTICAL -> 0.6;
+            case RESISTOR, RESISTOR_VERTICAL -> 0.3;
+            default -> 0;
+        };
+    }
+
+    // The raised body of a part, without its pins: left, top, width, height
+    private static double[] body(final Kind kind, final double x, final double y, final double w, final double h) {
+        return switch (kind) {
+            case DIP, CERAMIC -> new double[] {x, y + 0.2 * h, w, 0.6 * h};
+            case DIP_VERTICAL -> new double[] {x + 0.18 * w, y, 0.64 * w, h};
+            default -> new double[] {x, y, w, h};
+        };
+    }
+
+    // The light falls from the top left: a soft shadow to the bottom right and, with side, a dark side face below
+    private void shadow(final double[] body, final double lift, final boolean round, final boolean side) {
+        final var g = this.graphics;
+        g.setEffect(new GaussianBlur(2 * lift));
+        g.setFill(Color.rgb(40, 30, 10, 0.45));
+        fill(body, 0.7 * lift, 1.1 * lift, 0.3 * lift, round);
+        g.setEffect(null);
+        if (side) {
+            g.setFill(Color.rgb(0, 0, 0, 0.55));
+            fill(body, 0.15 * lift, 0.45 * lift, 0, round);
+        }
+    }
+
+    // A highlight on the lit top left and a darker bottom right across the top face
+    private void light(final double[] body, final boolean round) {
+        final var g = this.graphics;
+        g.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
+                new Stop(0, Color.rgb(255, 255, 255, 0.22)),
+                new Stop(0.45, Color.TRANSPARENT), new Stop(1, Color.rgb(0, 0, 0, 0.22))));
+        fill(body, 0, 0, 0, round);
+        g.setStroke(Color.rgb(255, 255, 255, 0.18));
+        g.setLineWidth(1);
+        if (round) {
+            g.strokeArc(body[0] + 0.5, body[1] + 0.5, body[2] - 1, body[3] - 1, 45, 180, ArcType.OPEN);
+        } else {
+            g.strokeLine(body[0] + 1, body[1] + 0.5, body[0] + body[2] - 1, body[1] + 0.5);
+            g.strokeLine(body[0] + 0.5, body[1] + 1, body[0] + 0.5, body[1] + body[3] - 1);
+        }
+    }
+
+    private void fill(final double[] body, final double dx, final double dy, final double grow, final boolean round) {
+        final var g = this.graphics;
+        final var x = body[0] + dx - grow;
+        final var y = body[1] + dy - grow;
+        final var w = body[2] + 2 * grow;
+        final var h = body[3] + 2 * grow;
+        if (round) {
+            g.fillOval(x, y, w, h);
+        } else {
+            g.fillRoundRect(x, y, w, h, 0.8 * this.unit, 0.8 * this.unit);
         }
     }
 
@@ -236,24 +320,7 @@ final class Board {
                         Color.web("#b7bbbf"));
                 connector(x, y, w, h);
             }
-            case HEAT_SINK -> {
-                g.setFill(Color.web("#5a4033"));
-                g.fillRect(x, y + 0.3 * h, w, 0.4 * h);
-                stripes(x, y, w, h, 1.3 * u, 2.3 * u, 0, true, Color.web("#3d2b22"));
-                final var left = x + 0.1 * w;
-                final var top = y + 0.18 * h;
-                final var width = 0.8 * w;
-                final var height = 0.64 * h;
-                g.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, Color.web("#d2c9b0")),
-                        new Stop(1, Color.web("#8a826d"))));
-                g.fillRoundRect(left, top, width, height, 0.9 * height, 0.9 * height);
-                g.setFill(Color.web("#8f8a78"));
-                final var ring = 0.36 * height;
-                g.fillOval(left + width / 2 - ring, top + height / 2 - ring, 2 * ring, 2 * ring);
-                g.setFill(Color.web("#ddd6c0"));
-                final var disc = 0.32 * height;
-                g.fillOval(left + width / 2 - disc, top + height / 2 - disc, 2 * disc, 2 * disc);
-            }
+            case HEAT_SINK -> heatSink(x, y, w, h);
             case ELECTROLYTIC -> {
                 g.setFill(Color.web("#1c1c1c"));
                 g.fillOval(x, y, w, h);
@@ -300,6 +367,53 @@ final class Board {
                 stripes(x, y, w, h, 0.2 * u, 0.95 * u, 0, false, TRACE);
             }
         }
+    }
+
+    // From the bottom up: the base plate, the fins standing on it, each with its side face in the
+    // shade, and the regulator lying on the plate, which throws its own shadow onto the fins
+    private void heatSink(final double x, final double y, final double w, final double h) {
+        final var g = this.graphics;
+        final var u = this.unit;
+        final var plateTop = y + 0.3 * h;
+        final var plateHeight = 0.4 * h;
+        g.setFill(Color.rgb(0, 0, 0, 0.5));
+        g.fillRect(x + 0.2 * u, plateTop + 0.5 * u, w, plateHeight);
+        g.setFill(vertical(Color.web("#6a4c3c"), Color.web("#4a3428")));
+        g.fillRect(x, plateTop, w, plateHeight);
+        final var pitch = 2.3 * u;
+        final var thickness = 1.3 * u;
+        for (var position = 0.0; position < w; position += pitch) {
+            final var fin = Math.min(thickness, w - position);
+            g.setFill(Color.rgb(0, 0, 0, 0.55));
+            g.fillRect(x + position + 0.3 * u, y + 0.7 * u, fin, h - 0.2 * u);
+            g.setFill(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE, new Stop(0, Color.web("#7a5a48")),
+                    new Stop(0.35, Color.web("#4e3729")), new Stop(1, Color.web("#35251c"))));
+            g.fillRect(x + position, y, fin, h);
+        }
+        final var left = x + 0.1 * w;
+        final var top = y + 0.18 * h;
+        final var width = 0.8 * w;
+        final var height = 0.64 * h;
+        final var arc = 0.9 * height;
+        g.save();
+        g.setEffect(new GaussianBlur(1.6 * u));
+        g.setFill(Color.rgb(0, 0, 0, 0.6));
+        g.fillRoundRect(left + 0.6 * u, top + 1.0 * u, width, height, arc, arc);
+        g.restore();
+        g.setFill(Color.rgb(0, 0, 0, 0.5));
+        g.fillRoundRect(left + 0.15 * u, top + 0.4 * u, width, height, arc, arc);
+        g.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, Color.web("#d2c9b0")),
+                new Stop(1, Color.web("#8a826d"))));
+        g.fillRoundRect(left, top, width, height, arc, arc);
+        g.setFill(Color.web("#8f8a78"));
+        final var ring = 0.36 * height;
+        g.fillOval(left + width / 2 - ring, top + height / 2 - ring, 2 * ring, 2 * ring);
+        g.setFill(Color.web("#ddd6c0"));
+        final var disc = 0.32 * height;
+        g.fillOval(left + width / 2 - disc, top + height / 2 - disc, 2 * disc, 2 * disc);
+        g.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, Color.rgb(255, 255, 255, 0.2)),
+                new Stop(0.45, Color.TRANSPARENT), new Stop(1, Color.rgb(0, 0, 0, 0.2))));
+        g.fillRoundRect(left, top, width, height, arc, arc);
     }
 
     // Parallel bars: across the width (columns) or down the height (rows), clipped to the area
