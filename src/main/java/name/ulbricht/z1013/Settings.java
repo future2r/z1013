@@ -16,17 +16,20 @@ import java.util.prefs.Preferences;
 /// @param phosphor the colour of the characters
 /// @param scaling how the screen is scaled
 /// @param glow whether the characters glow
+/// @param scanLines whether the lines of the picture show, as on a tube
 /// @param sound whether the sound is on
 /// @param volume the volume, 0 to 100
 record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode, TypingSpeed typingSpeed,
         boolean keyboardVisible, boolean sidebarVisible, boolean pictureOnly, Phosphor phosphor, Scaling scaling,
-        boolean glow,
+        boolean glow, boolean scanLines,
         boolean sound, int volume) {
 
     /// The defaults: 16 KB, 2 MHz, translated characters typed at normal speed, keyboard and sidebar
-    /// shown, the whole work surface, green, smooth scaling, no glow, sound on at half volume.
+    /// shown, the whole work surface, white as on the black-and-white television most Z1013 were connected to,
+    /// smooth scaling, no glow, no scan lines, sound on at half volume.
     static final Settings DEFAULTS = new Settings(RamSize.SIXTEEN_KB, ClockRate.TWO_MHZ, KeyboardMode.TRANSLATE,
-            TypingSpeed.NORMAL, true, true, false, Phosphor.GREEN, Scaling.SMOOTH, false, true, 50);
+            TypingSpeed.NORMAL, true, true, false, Phosphor.WHITE, Scaling.SMOOTH, false, false, true,
+            50);
 
     /// The loudest volume.
     static final int MAX_VOLUME = 100;
@@ -41,6 +44,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     private static final String PHOSPHOR = "phosphor";
     private static final String SCALING = "scaling";
     private static final String GLOW = "glow";
+    private static final String SCAN_LINES = "scanLines";
     private static final String SOUND = "sound";
     private static final String VOLUME = "volume";
 
@@ -59,6 +63,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
                 read(node, PHOSPHOR, DEFAULTS.phosphor),
                 read(node, SCALING, DEFAULTS.scaling),
                 node.getBoolean(GLOW, DEFAULTS.glow),
+                node.getBoolean(SCAN_LINES, DEFAULTS.scanLines),
                 node.getBoolean(SOUND, DEFAULTS.sound),
                 Math.clamp(node.getInt(VOLUME, DEFAULTS.volume), 0, MAX_VOLUME));
     }
@@ -77,6 +82,7 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
         node.put(PHOSPHOR, this.phosphor.name());
         node.put(SCALING, this.scaling.name());
         node.putBoolean(GLOW, this.glow);
+        node.putBoolean(SCAN_LINES, this.scanLines);
         node.putBoolean(SOUND, this.sound);
         node.putInt(VOLUME, this.volume);
         try {
@@ -92,8 +98,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withClockRate(final ClockRate rate) {
         return new Settings(this.ramSize, rate, this.keyboardMode, this.typingSpeed, this.keyboardVisible,
-                this.sidebarVisible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.sound,
-                this.volume);
+                this.sidebarVisible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.scanLines,
+                this.sound, this.volume);
     }
 
     /// Returns these settings with the on-screen keyboard shown or hidden.
@@ -102,8 +108,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withKeyboardVisible(final boolean visible) {
         return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed, visible,
-                this.sidebarVisible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.sound,
-                this.volume);
+                this.sidebarVisible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.scanLines,
+                this.sound, this.volume);
     }
 
     /// Returns these settings with the sidebar shown or hidden.
@@ -112,8 +118,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withSidebarVisible(final boolean visible) {
         return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed,
-                this.keyboardVisible, visible, this.pictureOnly, this.phosphor, this.scaling, this.glow, this.sound,
-                this.volume);
+                this.keyboardVisible, visible, this.pictureOnly, this.phosphor, this.scaling, this.glow,
+                this.scanLines, this.sound, this.volume);
     }
 
     /// Returns these settings with only the picture shown, or the whole work surface.
@@ -122,8 +128,8 @@ record Settings(RamSize ramSize, ClockRate clockRate, KeyboardMode keyboardMode,
     /// @return the changed settings
     Settings withPictureOnly(final boolean only) {
         return new Settings(this.ramSize, this.clockRate, this.keyboardMode, this.typingSpeed,
-                this.keyboardVisible, this.sidebarVisible, only, this.phosphor, this.scaling, this.glow, this.sound,
-                this.volume);
+                this.keyboardVisible, this.sidebarVisible, only, this.phosphor, this.scaling, this.glow,
+                this.scanLines, this.sound, this.volume);
     }
 
     private static <E extends Enum<E>> E read(final Preferences node, final String key, final E fallback) {

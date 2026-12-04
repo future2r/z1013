@@ -36,6 +36,7 @@ final class SettingsDialog extends Dialog<Settings> {
     private final ToggleGroup scaling = new ToggleGroup();
     private final CheckBox keyboardVisible;
     private final CheckBox glow;
+    private final CheckBox scanLines;
     private final CheckBox sound;
     private final Slider volume = new Slider(0, Settings.MAX_VOLUME, Settings.DEFAULTS.volume());
 
@@ -47,6 +48,7 @@ final class SettingsDialog extends Dialog<Settings> {
         this.messages = messages;
         this.keyboardVisible = new CheckBox(text("settings.keyboard.visible"));
         this.glow = new CheckBox(text("settings.glow"));
+        this.scanLines = new CheckBox(text("settings.scanLines"));
         this.sound = new CheckBox(text("settings.sound.on"));
         this.volume.setPrefWidth(VOLUME_WIDTH);
         this.volume.disableProperty().bind(this.sound.selectedProperty().not());
@@ -67,7 +69,7 @@ final class SettingsDialog extends Dialog<Settings> {
         row(grid, "settings.image", new VBox(GAP,
                 choices(this.phosphor, Phosphor.values(), colour -> text("settings.phosphor." + colour.name())),
                 choices(this.scaling, Scaling.values(), kind -> text("settings.scaling." + kind.name())),
-                this.glow));
+                new HBox(GROUP_GAP, this.glow, this.scanLines)));
         row(grid, "settings.sound", new HBox(GROUP_GAP, this.sound, new Label(text("settings.volume")), this.volume));
         final var footer = new Label(text("settings.footer"));
         footer.getStyleClass().add("settings-footer");
@@ -96,6 +98,7 @@ final class SettingsDialog extends Dialog<Settings> {
         select(this.scaling, settings.scaling());
         this.keyboardVisible.setSelected(settings.keyboardVisible());
         this.glow.setSelected(settings.glow());
+        this.scanLines.setSelected(settings.scanLines());
         this.sound.setSelected(settings.sound());
         this.volume.setValue(settings.volume());
     }
@@ -105,7 +108,8 @@ final class SettingsDialog extends Dialog<Settings> {
                 selected(this.keyboardMode, KeyboardMode.class), selected(this.typingSpeed, TypingSpeed.class),
                 this.keyboardVisible.isSelected(),
                 current.sidebarVisible(), current.pictureOnly(), selected(this.phosphor, Phosphor.class),
-                selected(this.scaling, Scaling.class), this.glow.isSelected(), this.sound.isSelected(),
+                selected(this.scaling, Scaling.class), this.glow.isSelected(), this.scanLines.isSelected(),
+                this.sound.isSelected(),
                 (int) Math.round(this.volume.getValue()));
     }
 

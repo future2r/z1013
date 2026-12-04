@@ -10,7 +10,7 @@ the light theme follows the same layout.
 | Layout | "Workbench": one window. The work surface is on the left and a collapsible sidebar is on the right, with the tabs State, Commands and Memory |
 | Work surface | The circuit board, drawn after the assembly plan, lies dimmed in the background. It shows no activity: no LEDs and no access display. The screen and the keyboard lie on it, and a ribbon cable runs from the keyboard to connector X2 |
 | Reset | A square red key in a grey housing, at its real position at the bottom left of the board. Shortcut Ctrl+R |
-| Screen | 32 × 32 characters on a television set of the 1980s, seen from the front: wooden cabinet, grey front, the picture tube in a glossy black surround, on the right indicator lamps, two knobs, eight program keys, the power key and a speaker grille, all decoration and without a brand. The tube is always black, whatever the theme: a dark, slightly translucent glass (82 % opaque) through which the board shows, with a glare from the top left and darker, curved edges; the characters are opaque. Phosphor colour white, green (default in the sketches) or amber. Integer or smooth scaling, optional glow |
+| Screen | 32 × 32 characters on a television set of the 1980s, seen from the front: wooden cabinet, grey front, the picture tube in a glossy black surround, on the right indicator lamps, two knobs, eight program keys, the power key and a speaker grille, all decoration and without a brand. The tube is always black, whatever the theme: a dark, slightly translucent glass (82 % opaque) through which the board shows, with a glare from the top left and darker, curved edges; the characters are opaque. Phosphor colour white (default: most Z1013 hung on a black-and-white television), green (as in the sketches) or amber. Integer or smooth scaling, optional glow and scan lines (the lower part of each of the 256 lines darker, as on a tube) |
 | Keyboard | The original 8 × 4 foil keyboard with S1–S4. Visible at start, can be hidden; the state is saved. The PC keyboard either translates characters (default) or keeps key positions (F1–F4 = S1–S4) |
 | Monitor | Only monitor 2.02 from Riesa; no switching between monitors |
 | Help | The Commands tab lists the monitor commands with their syntax. Clicking a command types it into the Z1013 input line |
@@ -130,7 +130,7 @@ The dialog has these groups:
   - typing speed of translated characters and on-screen keyboard clicks: normal (80 ms a character) or slow
     (200 ms, for KC-BASIC, which polls the keyboard itself and misses faster keys)
   - a checkbox for the on-screen keyboard
-- **Image:** colour, scaling (integer or smooth), glow.
+- **Image:** colour (white by default, green, amber), scaling (integer or smooth), glow, scan lines.
 - **Sound:** on or off, with a volume control (default on, 50 %). The speaker is port B bit 7 of the PIO, the tape
   output; it is silent while paused and with the unlimited clock.
 

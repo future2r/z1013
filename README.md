@@ -26,7 +26,8 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
   or keep key positions, where F1 to F4 are S1 to S4; translated characters follow the monitor's key table, so digits
   also work where a program changes it, as the 3K BASIC does for `INPUT`), the typing speed of translated characters
   (normal, or slow for KC-BASIC), the on-screen keyboard, screen colour
-  (white, green, amber), scaling (whole multiples or any size), glow, and sound on or off with its volume. They are
+  (white as on a black-and-white television, green, amber), scaling (whole multiples or any size), glow, scan lines,
+  and sound on or off with its volume. They are
   kept for the next start.
 - Sound: port B bit 7 of the PIO, the tape output, drives a speaker, as on a Z1013 with an amplifier at the tape
   socket. Programs make tones with it, and saving without a tape file sounds like the tape signal.

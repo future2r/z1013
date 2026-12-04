@@ -352,6 +352,7 @@ public final class Z1013App extends Application {
         this.computer.cassette().setClock(hertz == 0 ? ClockRate.ORIGINAL_HZ : hertz);
         this.surface.screen().setScaling(changed.scaling());
         this.surface.screen().setGlow(changed.glow());
+        this.surface.screen().setScanLines(changed.scanLines());
         this.statusBar.showKeyboardMode(changed.keyboardMode());
         this.keyboardToggle.setSelected(changed.keyboardVisible());
         this.sidebarToggle.setSelected(changed.sidebarVisible());

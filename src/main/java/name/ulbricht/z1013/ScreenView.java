@@ -2,6 +2,7 @@ package name.ulbricht.z1013;
 
 import java.util.Arrays;
 
+import javafx.scene.canvas.Canvas;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.GaussianBlur;
@@ -9,6 +10,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 
 /// Shows the 256 × 256 pixels of the Z1013 screen at any size.
 ///
@@ -19,6 +21,8 @@ import javafx.scene.layout.Region;
 ///
 /// Black pixels are left transparent: behind them lies the dark, slightly translucent glass of the
 /// tube (`Television`, style class `tv-glass`), through which the board shows. The characters are opaque.
+///
+/// Scan lines darken the lower part of each of the 256 lines, as the gaps between the lines of a tube.
 final class ScreenView extends Region {
 
     // A black pixel as it is shown
@@ -29,6 +33,9 @@ final class ScreenView extends Region {
     // Radius of the glow in Z1013 pixels, and the largest radius a blur takes
     private static final double GLOW_RADIUS = 3;
     private static final double MAX_BLUR = 63;
+    // The dark part of each line and how dark it is
+    private static final double GAP = 0.4;
+    private static final Color GAP_COLOR = Color.rgb(0, 0, 0, 0.45);
 
     private final ImageView view = new ImageView();
     private final int[] pixels = new int[SIZE * SIZE];
@@ -39,11 +46,14 @@ final class ScreenView extends Region {
     // The glow: a blurred copy of the picture lightens its surroundings
     private final GaussianBlur blur = new GaussianBlur();
     private final Blend glow = new Blend(BlendMode.SCREEN, null, this.blur);
+    private final Canvas scanLines = new Canvas();
 
     /// Creates an empty, black screen.
     ScreenView() {
         Arrays.fill(this.pixels, TRANSPARENT);
-        getChildren().add(this.view);
+        this.scanLines.setMouseTransparent(true);
+        this.scanLines.setVisible(false);
+        getChildren().addAll(this.view, this.scanLines);
     }
 
     /// Shows a new picture; its black pixels become transparent.
@@ -70,6 +80,14 @@ final class ScreenView extends Region {
     /// @param on `true` for the glow
     void setGlow(final boolean on) {
         this.view.setEffect(on ? this.glow : null);
+    }
+
+    /// Shows the lines of the picture, as on a tube.
+    ///
+    /// @param on `true` for scan lines
+    void setScanLines(final boolean on) {
+        this.scanLines.setVisible(on);
+        requestLayout();
     }
 
     /// Returns the size of the picture for the space available.
@@ -105,7 +123,21 @@ final class ScreenView extends Region {
         this.view.setFitWidth(size);
         this.view.setFitHeight(size);
         this.blur.setRadius(Math.min(MAX_BLUR, GLOW_RADIUS * size / SIZE));
-        this.view.relocate(snapPositionX((getWidth() - size) / 2), snapPositionY((getHeight() - size) / 2));
+        final var x = snapPositionX((getWidth() - size) / 2);
+        final var y = snapPositionY((getHeight() - size) / 2);
+        this.view.relocate(x, y);
+        this.scanLines.relocate(x, y);
+        if (this.scanLines.isVisible() && this.scanLines.getWidth() != size) {
+            this.scanLines.setWidth(size);
+            this.scanLines.setHeight(size);
+            final var graphics = this.scanLines.getGraphicsContext2D();
+            graphics.clearRect(0, 0, size, size);
+            graphics.setFill(GAP_COLOR);
+            final var line = size / SIZE;
+            for (var row = 0; row < SIZE; row++) {
+                graphics.fillRect(0, (row + 1 - GAP) * line, size, GAP * line);
+            }
+        }
     }
 
     @Override

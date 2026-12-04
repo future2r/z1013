@@ -109,7 +109,7 @@ final class ScreenshotTest {
                 "3E2A1".chars().forEach(c -> memory.editor().type((char) c));
                 memory.update();
                 final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
-                surface.screen().show(screen(computer, Phosphor.GREEN));
+                surface.screen().show(screen(computer, Phosphor.WHITE));
                 final var status = new StatusBar(computer, surface.screen(), messages);
                 final var toolBar = new Z1013App().toolBar();
                 for (final var dark : new boolean[] {false, true}) {
@@ -139,22 +139,25 @@ final class ScreenshotTest {
                 }
                 snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
                         WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
-                // Amber, whole multiples only, glowing
+                // Amber, whole multiples only, glowing, with scan lines
                 surface.screen().show(screen(computer, Phosphor.AMBER));
                 surface.screen().setScaling(Scaling.INTEGER);
                 surface.screen().setGlow(true);
+                surface.screen().setScanLines(true);
                 snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                         Path.of(directory, "surface-amber.png"));
-                surface.screen().show(screen(computer, Phosphor.GREEN));
+                surface.screen().show(screen(computer, Phosphor.WHITE));
                 surface.screen().setScaling(Scaling.SMOOTH);
                 surface.screen().setGlow(false);
+                surface.screen().setScanLines(false);
                 // The S1 layer selected and a key held down
                 surface.keyboard().click(Keyboard.S1);
                 computer.keyboard().set(Keyboard.ENTER, true);
                 surface.keyboard().update();
                 snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
                         Path.of(directory, "surface-layer.png"));
-                // Only the picture, in a wide space
+                // Only the picture, in a wide space, green
+                surface.screen().show(screen(computer, Phosphor.GREEN));
                 surface.setPictureOnly(true);
                 snapshot(surface, true, WorkSurface.DESIGN_WIDTH * 1.4, WorkSurface.DESIGN_HEIGHT,
                         Path.of(directory, "surface-picture.png"));
