@@ -13,7 +13,14 @@ final class KeyboardTest {
 
     private static final int NO_KEY = 0x0F;
 
-    private final Keyboard keyboard = new Keyboard();
+    private final Keyboard keyboard = new Keyboard(_ -> 0);
+
+    // Reads the rows as a program does
+    private int readRows() {
+        final var rows = this.keyboard.rows();
+        this.keyboard.markRead();
+        return rows;
+    }
 
     @Test
     void lettersNeedNoShift() {
@@ -40,6 +47,8 @@ final class KeyboardTest {
     void controlCodes() {
         // S4 T clears the screen
         assertArrayEquals(new int[] {Keyboard.S4, 20}, Keyboard.keysFor('\f'));
+        // Line feed is a code of its own, not Enter
+        assertArrayEquals(new int[] {Keyboard.S4, 18}, Keyboard.keysFor('\n'));
         assertArrayEquals(new int[] {Keyboard.S4, 8}, Keyboard.keysFor((char) 0x00));
         assertArrayEquals(new int[] {Keyboard.S4, 0}, Keyboard.keysFor((char) 0x10));
     }
@@ -48,7 +57,6 @@ final class KeyboardTest {
     void rowThreeKeys() {
         assertArrayEquals(new int[] {Keyboard.SPACE}, Keyboard.keysFor(' '));
         assertArrayEquals(new int[] {Keyboard.ENTER}, Keyboard.keysFor('\r'));
-        assertArrayEquals(new int[] {Keyboard.ENTER}, Keyboard.keysFor('\n'));
         assertArrayEquals(new int[] {Keyboard.LEFT}, Keyboard.keysFor('\b'));
         assertArrayEquals(new int[] {Keyboard.RIGHT}, Keyboard.keysFor('\t'));
     }
@@ -96,12 +104,13 @@ final class KeyboardTest {
     void heldKeyPullsItsRowLow() {
         this.keyboard.set(Keyboard.ENTER, true);
         this.keyboard.selectColumn(7);
-        assertEquals(0x07, this.keyboard.rows());
+        assertEquals(0x07, readRows());
         this.keyboard.selectColumn(6);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
+        this.keyboard.tick((int) Keyboard.AFTER_READ);
         this.keyboard.set(Keyboard.ENTER, false);
         this.keyboard.selectColumn(7);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
     }
 
     @Test
@@ -110,17 +119,17 @@ final class KeyboardTest {
         assertTrue(this.keyboard.typing());
         this.keyboard.tick(1);
         this.keyboard.selectColumn(0);
-        assertEquals(0x07, this.keyboard.rows());
+        assertEquals(0x07, readRows());
         this.keyboard.selectColumn(7);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
 
         this.keyboard.tick(40_000);
-        assertEquals(0x0D, this.keyboard.rows());
+        assertEquals(0x0D, readRows());
         this.keyboard.selectColumn(0);
-        assertEquals(0x07, this.keyboard.rows());
+        assertEquals(0x07, readRows());
 
         this.keyboard.tick(80_000);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
         assertTrue(this.keyboard.typing());
         this.keyboard.tick(80_000);
         assertFalse(this.keyboard.typing());
@@ -148,7 +157,7 @@ final class KeyboardTest {
         assertEquals(List.of(1), this.keyboard.pressedKeys());
         // The program reads A
         this.keyboard.selectColumn(1);
-        this.keyboard.rows();
+        readRows();
         this.keyboard.tick(80_000);
         this.keyboard.tick(80_000);
         this.keyboard.tick(1);
@@ -164,13 +173,13 @@ final class KeyboardTest {
         // Long after its time, A is still down: the program has not looked at its column
         this.keyboard.tick(500_000);
         this.keyboard.selectColumn(0);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
         assertEquals(List.of(1), this.keyboard.pressedKeys());
         this.keyboard.selectColumn(1);
-        assertEquals(0x0E, this.keyboard.rows());
+        assertEquals(0x0E, readRows());
         // Read, it stays down a little longer for the monitor's second read, then the rest follows
         this.keyboard.tick((int) Keyboard.AFTER_READ - 1);
-        assertEquals(0x0E, this.keyboard.rows());
+        assertEquals(0x0E, readRows());
         this.keyboard.tick(1);
         assertEquals(List.of(), this.keyboard.pressedKeys());
         this.keyboard.tick(80_000);
@@ -193,11 +202,11 @@ final class KeyboardTest {
         this.keyboard.set(Keyboard.ENTER, false);
         this.keyboard.tick(500_000);
         this.keyboard.selectColumn(7);
-        assertEquals(0x07, this.keyboard.rows());
+        assertEquals(0x07, readRows());
         this.keyboard.tick((int) Keyboard.AFTER_READ - 1);
-        assertEquals(0x07, this.keyboard.rows());
+        assertEquals(0x07, readRows());
         this.keyboard.tick(1);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
         // Never read, it goes up after the longest wait
         this.keyboard.set(Keyboard.SPACE, true);
         this.keyboard.set(Keyboard.SPACE, false);
@@ -213,6 +222,44 @@ final class KeyboardTest {
     }
 
     @Test
+    void keyReleasedRightAfterTheFirstReadWaitsForTheSecond() {
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.selectColumn(7);
+        assertEquals(0x07, readRows());
+        this.keyboard.tick(1);
+        this.keyboard.set(Keyboard.ENTER, false);
+        this.keyboard.tick((int) Keyboard.AFTER_READ - 2);
+        assertEquals(0x07, readRows());
+        this.keyboard.tick(1);
+        assertEquals(NO_KEY, readRows());
+    }
+
+    @Test
+    void keyRepeatedByThePcNeedsNoFurtherRead() {
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.selectColumn(7);
+        readRows();
+        this.keyboard.tick((int) Keyboard.AFTER_READ);
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.set(Keyboard.ENTER, false);
+        assertEquals(List.of(), this.keyboard.pressedKeys());
+        // Pressed again it is a new stroke
+        this.keyboard.set(Keyboard.ENTER, true);
+        this.keyboard.set(Keyboard.ENTER, false);
+        assertEquals(List.of(Keyboard.ENTER), this.keyboard.pressedKeys());
+    }
+
+    @Test
+    void releasingTheHeldKeysLetsTheTypingGoOn() {
+        this.keyboard.type("AB");
+        this.keyboard.tick(1);
+        this.keyboard.set(Keyboard.S1, true);
+        this.keyboard.release();
+        assertEquals(List.of(1), this.keyboard.pressedKeys());
+        assertTrue(this.keyboard.typing());
+    }
+
+    @Test
     void clearForgetsTypedText() {
         this.keyboard.set(Keyboard.S1, true);
         this.keyboard.type("ABC");
@@ -220,6 +267,6 @@ final class KeyboardTest {
         this.keyboard.clear();
         assertFalse(this.keyboard.typing());
         this.keyboard.selectColumn(0);
-        assertEquals(NO_KEY, this.keyboard.rows());
+        assertEquals(NO_KEY, readRows());
     }
 }

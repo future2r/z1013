@@ -41,7 +41,7 @@ final class SettingsDialog extends Dialog<Settings> {
 
     /// Creates the dialog.
     ///
-    /// @param current the settings to show; the sidebar setting passes through unchanged
+    /// @param current the settings to show; the settings without a control pass through unchanged
     /// @param messages the texts of the user interface
     SettingsDialog(final Settings current, final ResourceBundle messages) {
         this.messages = messages;
@@ -53,7 +53,6 @@ final class SettingsDialog extends Dialog<Settings> {
         this.volume.disableProperty().bind(this.sound.selectedProperty().not());
 
         final var grid = new GridPane(GROUP_GAP, GAP);
-        grid.getStyleClass().add("settings");
         row(grid, "settings.monitor", new Label(text("settings.monitor.text")));
         row(grid, "settings.memory", choices(this.ramSize, RamSize.values(), size -> size.kilobytes() + " KB"));
         row(grid, "settings.clock", choices(this.clockRate, ClockRate.values(),

@@ -1,5 +1,7 @@
 package name.ulbricht.z1013;
 
+import static name.ulbricht.z1013.Nodes.restyle;
+
 import java.util.List;
 import java.util.Map;
 import java.util.ResourceBundle;
@@ -13,8 +15,8 @@ import javafx.scene.layout.Region;
 ///
 /// Each of the keys `@` to `W` shows its S1 character at the top left and its S2 character at the
 /// top right. A click on S1 to S4 selects a layer and highlights its labels; it stays until the
-/// same key is clicked again. A click on another key strikes it, together with the shift key of
-/// the layer. Keys that are down, clicked or typed, look pressed. The keyboard keeps its
+/// same key is clicked again. A click on another key strikes it, in the first three rows together
+/// with the shift key of the layer. Keys that are down, clicked or typed, look pressed. The keyboard keeps its
 /// proportions; all sizes follow from its width.
 final class KeyboardView extends Region {
 
@@ -126,7 +128,7 @@ final class KeyboardView extends Region {
     protected void layoutChildren() {
         final var width = getWidth();
         final var unit = width / PERCENT;
-        restyle("-fx-font-size: " + unit + "px;");
+        restyle(this, "-fx-font-size: " + unit + "px;");
         final var padding = PADDING * unit;
         final var gap = GAP * unit;
         final var keyWidth = (width - 2 * padding - (COLUMNS - 1) * gap) / COLUMNS;
@@ -156,13 +158,6 @@ final class KeyboardView extends Region {
         final var unit = (width < 0 ? PREF_WIDTH : width) / PERCENT;
         final var keyWidth = (PERCENT - 2 * PADDING - (COLUMNS - 1) * GAP) / COLUMNS;
         return unit * (2 * PADDING + ROWS * keyWidth / KEY_ASPECT + (ROWS - 1) * GAP + HINT_GAP + HINT_LINE);
-    }
-
-    // Changing the style applies the CSS again and lays out again, so only when it changes
-    private void restyle(final String style) {
-        if (!style.equals(getStyle())) {
-            setStyle(style);
-        }
     }
 
     // One key with its labels

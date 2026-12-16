@@ -83,12 +83,39 @@ final class HexEditorTest {
     @Test
     void followingThePcShowsRowsAboveIt() {
         this.editor.show(0x0100);
+        this.editor.setFollowing(true);
         this.editor.follow(0x0120);
         assertEquals(0x0100, this.editor.base());
         this.editor.follow(0xF18D);
         // The row of F18D starts at F188, two rows above it
         assertEquals(0xF178, this.editor.base());
         assertTrue(this.editor.visible(0xF18D));
+    }
+
+    @Test
+    void choosingAByteEndsFollowingThePc() {
+        assertTrue(this.editor.following());
+        this.editor.follow(0xF18D);
+        this.editor.move(1);
+        assertFalse(this.editor.following());
+        this.editor.follow(0xF18D);
+        assertTrue(this.editor.visible(this.editor.selected()));
+
+        this.editor.setFollowing(true);
+        this.editor.scroll(1);
+        assertFalse(this.editor.following());
+    }
+
+    @Test
+    void typingBringsTheSelectedByteIntoView() {
+        this.editor.show(0x0100);
+        this.editor.setFollowing(true);
+        this.editor.follow(0xF18D);
+        assertFalse(this.editor.visible(0x0100));
+        this.editor.type('3');
+        assertTrue(this.editor.visible(0x0100));
+        assertFalse(this.editor.following());
+        assertEquals(3, this.editor.pending());
     }
 
     @Test

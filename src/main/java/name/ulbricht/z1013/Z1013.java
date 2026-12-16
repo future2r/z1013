@@ -26,6 +26,7 @@ final class Z1013 implements Bus {
     private static final int CARRY = 0x01;
 
     // I/O ports: the PIO at 00–03, the keyboard column latch at 08
+    private static final int PIO_DATA_B = 0x02;
     private static final int PIO_LAST_PORT = 0x03;
     private static final int KEYBOARD_COLUMN = 0x08;
     // Nothing is connected to the user port A
@@ -175,6 +176,10 @@ final class Z1013 implements Bus {
                 final var low = this.tape.read();
                 final var high = this.tape.read();
                 if (high < 0) {
+                    // The last byte of a file of odd length
+                    if (low >= 0 && address <= end) {
+                        write(address, low);
+                    }
                     this.cpu.setHl(address & 0xFFFF);
                     return;
                 }
@@ -229,6 +234,9 @@ final class Z1013 implements Bus {
     @Override
     public int in(final int port) {
         final var number = port & 0xFF;
+        if (number == PIO_DATA_B) {
+            this.keyboard.markRead();
+        }
         return number <= PIO_LAST_PORT ? this.pio.read(number) : 0xFF;
     }
 
@@ -237,7 +245,7 @@ final class Z1013 implements Bus {
         final var number = port & 0xFF;
         if (number <= PIO_LAST_PORT) {
             this.pio.write(number, value);
-            if (number >= 2) {
+            if (number >= PIO_DATA_B) {
                 updateSpeaker();
             }
         } else if (number == KEYBOARD_COLUMN) {

@@ -5,7 +5,7 @@ examples and ROMs: `README.md`.
 
 ## Build
 
-- Maven Wrapper (Maven 3.10.2). Maven runs on JDK 27 (`JAVA_HOME`); compiling, tests, `exec:exec`,
+- Maven Wrapper (Maven 3.10.3). Maven runs on JDK 27 (`JAVA_HOME`); compiling, tests, `exec:exec`,
   jlink and jpackage use the JDK 27 toolchain from `~/.m2/toolchains.xml`.
 - `mvnw verify`: compiles with `-Xlint:all -Werror`, runs Checkstyle (`config/checkstyle/checkstyle.xml`,
   also on test code), all tests, and javadoc with doclint on the main code (every public and
@@ -44,9 +44,10 @@ examples and ROMs: `README.md`.
   RAM with the character ROM into 256 × 256 ARGB pixels; `Z1013App` runs the computer in an
   `AnimationTimer` at the chosen clock rate and shows the picture in `ScreenView`. `Pio` is the U855
   (modes, bit-mode interrupts); `Keyboard` is the 8 × 4 matrix and types text as timed key
-  strokes (shift key first, timing in clock cycles). The PC keyboard types characters with the
-  case swapped (Z1013 letters are upper case without shift); Enter, ←/Backspace, →, Ctrl+letter
-  (control codes) and Ctrl+R (reset) are handled in `Z1013App`.
+  strokes (shift key first, timing in clock cycles). `KeyInput` translates the PC
+  keyboard: characters with the case swapped (Z1013 letters are upper case without shift), Enter,
+  ←/Backspace, → and Ctrl+letter (control codes); AltGr (Ctrl+Alt on Windows) types characters.
+  Ctrl+R (reset) and the function keys are handled in `Z1013App`.
 - `Program` reads and writes the Headersave format (`.z80`: 32-byte header with the mark
   `D3 D3 D3` at offset 13, data padded to blocks of 32). `Tape` holds the files for the monitor
   commands `L` and `S`: while one is chosen, `Z1013` intercepts `CLOAD` (F3F8) and `CSAVE`
@@ -58,6 +59,8 @@ examples and ROMs: `README.md`.
   `CSAVE`/`CLOAD` work with the files.
 - The keyboard layers follow the table in the monitor (normal, S1–S4); `docs/design.md` lists
   them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
+- `UserInterfaceTest` builds the window and the dialogs on the headless platform of JavaFX
+  (`JavaFx.startHeadless`), so it also runs in the normal build and without a display.
 - Look at the user interface without opening a window: `mvnw test -Dtest=ScreenshotTest
   -Dscreenshot=<file>` writes the whole window in English after the monitor command `D F000 F07F`;
   `-Dshots=<directory>` writes the work surface (`surface-light.png`, `surface-dark.png`,
@@ -100,10 +103,11 @@ examples and ROMs: `README.md`.
   1 % of its width and its CSS uses `em` throughout, so it scales as one piece. A click on S1–S4
   selects a layer (until clicked again); other clicks go to `Keyboard.strike`, so they queue
   after typed text and use the same timing. A typed or struck key, and a key released in positional
-  mode, stays down until the CPU has read its column (`Keyboard.rows`), then `AFTER_READ` longer for
+  mode, stays down until the CPU has read its column (`Keyboard.markRead`), then `AFTER_READ` longer for
   the monitor's double read, at most `MAX_WAIT`; Mazogs polls only every 256 ms (`ExamplesTest`).
   `ScreenView` enlarges the 256 × 256 pixels pixel by pixel to the next whole multiple of 256 and
-  then scales down smoothly, so every Z1013 pixel keeps the same size.
+  then scales down smoothly, so every Z1013 pixel keeps the same size; it counts in pixels of
+  the display (`outputScaleX` of the window), not in units of the layout.
 - Sidebar: `StatePanel` (registers, flags, `Disassembler` around PC, memory map, PIO and
   keyboard, performance; refreshed ten times a second while visible), `CommandsPanel` (monitor
   commands from the messages `command.<letter>`, clicking types the letter) and `MemoryPanel` (hex
@@ -118,7 +122,7 @@ examples and ROMs: `README.md`.
 - `StatusBar` (run state, measured clock and speed in percent of 2 MHz, frames per second, RAM and
   monitor, keyboard input, screen scale) is refreshed ten times a second, always.
 - Only the picture (F9, `WorkSurface.setPictureOnly`) keeps just the `Television`, whose glass then
-  fills the surface on black; full screen (F11) is `Stage.setFullScreen` with Esc left to the Z1013.
+  fills the surface on black; full screen (F11) is `Stage.setFullScreen` with Esc left to the sidebar.
 - Pause (F5) stops running the computer in `frame()`; Step (F10, only while paused) is
   `Z1013.run(1)`, one instruction plus an interrupt it accepts, and shows screen and state at once.
   The time paused is not caught up.

@@ -65,12 +65,12 @@ public final class Z1013App extends Application {
     private static final long MEGAHERTZ = 1_000_000;
     private static final int SCREENSHOT_FACTOR = 2;
     private static final double PERCENT = 100;
-    private static final Preferences PREFERENCES = Preferences.userRoot().node("name/ulbricht/z1013/settings");
-    private static final Preferences FILES = Preferences.userRoot().node("name/ulbricht/z1013/files");
     private static final String STYLESHEET = Objects.requireNonNull(Z1013App.class.getResource("z1013.css"))
             .toExternalForm();
 
-    private Settings settings = Settings.load(PREFERENCES);
+    private final Preferences preferences = Preferences.userRoot().node("name/ulbricht/z1013/settings");
+    private final Preferences files = Preferences.userRoot().node("name/ulbricht/z1013/files");
+    private Settings settings = Settings.load(this.preferences);
     private final Z1013 computer = new Z1013(this.settings.ramSize());
     private final Display display = new Display(Rom.charset());
     private final byte[] videoRam = new byte[Z1013.VIDEO_RAM_SIZE];
@@ -99,7 +99,8 @@ public final class Z1013App extends Application {
     private Path tapeInput;
     private Path tapeOutput;
     // The file dialogs open in the examples until a file is used, then where the last one was
-    private final Folders folders = new Folders(FILES, Examples.directory());
+    private final Folders folders = new Folders(this.files, Examples.directory());
+    private final KeyRepeat keyRepeat = new KeyRepeat();
     private long lastNanos = -1;
     private double cycleBudget;
 
@@ -122,21 +123,23 @@ public final class Z1013App extends Application {
                 bounds.getHeight() * SCREEN_SHARE / PREFERRED_HEIGHT));
         stage.setTitle(text("app.title"));
         AppIcons.apply(stage);
-        final var scene = new Scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale);
-        scene.getStylesheets().add(STYLESHEET);
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
-        scene.addEventFilter(KeyEvent.KEY_TYPED, this::keyTyped);
-        scene.addEventFilter(KeyEvent.KEY_RELEASED, this::keyReleased);
+        final var scene = scene(root, PREFERRED_WIDTH * scale, PREFERRED_HEIGHT * scale);
         // Keys held in positional mode would stay down while another window has the focus
         stage.focusedProperty().addListener((_, _, focused) -> {
             if (!focused) {
+                this.keyRepeat.released();
                 this.computer.keyboard().release();
             }
         });
-        // Esc belongs to the Z1013: only F11 leaves the full screen
+        // Esc belongs to the sidebar (search and hex bytes): only F11 leaves the full screen
         stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
         stage.setFullScreenExitHint(text("fullscreen.hint"));
         stage.fullScreenProperty().addListener((_, _, full) -> this.fullScreenToggle.setSelected(full));
+        stage.setOnCloseRequest(event -> {
+            if (!finishRecording()) {
+                event.consume();
+            }
+        });
         stage.setScene(scene);
         stage.show();
 
@@ -168,6 +171,21 @@ public final class Z1013App extends Application {
         root.setBottom(this.statusBar.node());
         apply(this.settings);
         return root;
+    }
+
+    /// Puts the content into a scene whose keys go to the Z1013.
+    ///
+    /// @param root the content from [#root]
+    /// @param width the width of the scene
+    /// @param height the height of the scene
+    /// @return the scene
+    Scene scene(final BorderPane root, final double width, final double height) {
+        final var scene = new Scene(root, width, height);
+        scene.getStylesheets().add(STYLESHEET);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, this::keyPressed);
+        scene.addEventFilter(KeyEvent.KEY_TYPED, this::keyTyped);
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, this::keyReleased);
+        return scene;
     }
 
     /// Returns the computer.
@@ -213,10 +231,14 @@ public final class Z1013App extends Application {
         rewind.setOnAction(_ -> insertTapeInput(this.tapeInput));
         final var eject = new MenuItem(text("tape.eject"));
         eject.setOnAction(_ -> {
-            insertTapeInput(null);
-            insertTapeOutput(null);
+            if (finishRecording()) {
+                insertTapeInput(null);
+                insertTapeOutput(null);
+            }
         });
         this.tapeMenu.getItems().setAll(input, output, new SeparatorMenuItem(), rewind, eject);
+        // An underscore in a file name marks no key
+        this.tapeMenu.setMnemonicParsing(false);
         this.tapeMenu.setGraphic(Icons.TAPE.create());
         this.tapeMenu.setTooltip(new Tooltip(text("tape")));
         this.tapeMenu.setFocusTraversable(false);
@@ -337,7 +359,7 @@ public final class Z1013App extends Application {
     // Takes new settings: shows them and stores them
     private void change(final Settings changed) {
         apply(changed);
-        changed.save(PREFERENCES);
+        changed.save(this.preferences);
     }
 
     private void apply(final Settings changed) {
@@ -348,7 +370,8 @@ public final class Z1013App extends Application {
         this.computer.setRamSize(changed.ramSize());
         // Unlimited, the tape still runs at the original's speed in clock cycles
         final var hertz = changed.clockRate().hertz();
-        this.computer.cassette().setClock(hertz == 0 ? ClockRate.ORIGINAL_HZ : hertz);
+        this.computer.cassette().setClock(hertz == 0 ? ClockRate.ORIGINAL_HZ : hertz,
+                this.computer.cpu().cycles());
         this.surface.screen().setScaling(changed.scaling());
         this.surface.screen().setGlow(changed.glow());
         this.surface.screen().setScanLines(changed.scanLines());
@@ -397,6 +420,9 @@ public final class Z1013App extends Application {
                 showError(String.format(text("error.read"), file, e.getMessage()));
                 return;
             }
+        } else if (bytes.length == 0 || bytes.length > Program.MAX_SIZE) {
+            showError(text("program.size"));
+            return;
         } else {
             final var dialog = new TextInputDialog("0100");
             themed(dialog);
@@ -406,7 +432,7 @@ public final class Z1013App extends Application {
             if (address.isEmpty()) {
                 return;
             }
-            if (address.getAsInt() < 0 || bytes.length == 0 || bytes.length > 0x10000) {
+            if (address.getAsInt() < 0) {
                 showError(text("program.invalid"));
                 return;
             }
@@ -417,8 +443,11 @@ public final class Z1013App extends Application {
         final var close = new ButtonType(text("program.close"), ButtonBar.ButtonData.CANCEL_CLOSE);
         // Only machine code can be started at its run address; BASIC programs and data cannot
         final var buttons = program.machineCode() ? new ButtonType[] {start, close} : new ButtonType[] {close};
-        final var alert = new Alert(Alert.AlertType.INFORMATION, String.format(text("program.loaded.text"),
-                program.name(), program.type(), program.start(), program.end(), program.run()), buttons);
+        final var loaded = String.format(text("program.loaded.text"), program.name(), program.type(),
+                program.start(), program.end(), program.run());
+        final var alert = program.fits(this.computer)
+                ? new Alert(Alert.AlertType.INFORMATION, loaded, buttons)
+                : new Alert(Alert.AlertType.WARNING, loaded + "\n\n" + text("program.outside"), buttons);
         themed(alert);
         alert.setTitle(text("program.loaded.title"));
         // Started with the monitor command J, as one would on the Z1013
@@ -453,6 +482,10 @@ public final class Z1013App extends Application {
             showError(text("program.invalid"));
             return;
         }
+        if (addresses[1] < addresses[0]) {
+            showError(text("program.order"));
+            return;
+        }
         final var typeText = type.getText().strip();
         final var program = Program.save(this.computer, addresses[0], addresses[1], addresses[2],
                 typeText.isEmpty() ? ' ' : typeText.charAt(0), name.getText().strip());
@@ -473,36 +506,51 @@ public final class Z1013App extends Application {
 
     private void chooseTapeOutput() {
         final var file = tapeChooser(text("tape.output")).showSaveDialog(this.stage);
+        // The recording of the last tape first: it may go into the same file
+        if (file == null || !finishRecording()) {
+            return;
+        }
         // A new tape: the file starts empty, each S appends to it
-        if (file != null && writeFile(file.toPath(), new byte[0], false)) {
-            insertTapeOutput(file.toPath());
+        final var path = file.toPath();
+        final var empty = wave(path) ? Wave.write(new byte[0], Cassette.RECORD_RATE) : new byte[0];
+        if (writeFile(path, empty, false)) {
+            insertTapeOutput(path);
         }
     }
 
-    // A WAV file plays its signal into the tape input from the beginning, for the monitor's own
-    // routines and programs with tape routines of their own; other files are copied by the L trap
-    private void insertTapeInput(final Path file) {
+    /// Inserts a tape for `L`. A WAV file plays its signal into the tape input from the beginning, for the
+    /// monitor's own routines and programs with tape routines of their own; other files are copied by the `L`
+    /// trap. When the file cannot be read, the tape inserted before stays.
+    ///
+    /// @param file the file, or `null` to take the tape out
+    void insertTapeInput(final Path file) {
         final var bytes = file == null ? null : readFile(file);
+        if (file != null && bytes == null) {
+            return;
+        }
+        final Wave wave;
+        try {
+            wave = bytes != null && wave(file) ? Wave.read(bytes) : null;
+        } catch (final IllegalArgumentException e) {
+            showError(String.format(text("error.read"), file, e.getMessage()));
+            return;
+        }
         this.computer.cassette().stopPlaying();
         this.computer.tape().setInput(null);
-        this.tapeInput = null;
-        if (bytes != null && wave(file)) {
-            try {
-                this.computer.cassette().play(Wave.read(bytes), this.computer.cpu().cycles());
-                this.tapeInput = file;
-            } catch (final IllegalArgumentException e) {
-                showError(String.format(text("error.read"), file, e.getMessage()));
-            }
+        this.tapeInput = file;
+        if (wave != null) {
+            this.computer.cassette().play(wave, this.computer.cpu().cycles());
         } else if (bytes != null) {
             this.computer.tape().setInput(bytes);
-            this.tapeInput = file;
         }
         updateTapeState();
     }
 
-    // A WAV file records the tape output; other files take the blocks of the S trap
-    private void insertTapeOutput(final Path file) {
-        saveRecording();
+    /// Inserts a tape for `S`. A WAV file records the tape output; other files take the blocks of the `S` trap.
+    /// A recording made before has to be finished first ([#finishRecording]).
+    ///
+    /// @param file the file, or `null` to take the tape out
+    void insertTapeOutput(final Path file) {
         this.computer.cassette().stopRecording();
         this.tapeOutput = file;
         final var recording = file != null && wave(file);
@@ -517,14 +565,36 @@ public final class Z1013App extends Application {
         updateTapeState();
     }
 
-    // Writes the recording made so far into its WAV file, whole
-    private void saveRecording() {
+    // Writes the recording made so far into its WAV file, whole. After an error it is kept and goes into
+    // the file with the next change, or when the tape is taken out
+    private void saveRecording() throws IOException {
         final var cassette = this.computer.cassette();
-        if (this.tapeOutput != null && cassette.unsaved()
-                && !writeFile(this.tapeOutput, cassette.wav(this.computer.cpu().cycles()), false)) {
-            cassette.stopRecording();
-            this.tapeOutput = null;
-            updateTapeState();
+        if (cassette.unsaved()) {
+            Files.write(this.tapeOutput, cassette.wav(this.computer.cpu().cycles()));
+            cassette.saved();
+        }
+    }
+
+    /// Saves the recording before its tape is taken out or the window closes. When the file cannot be
+    /// written, the user chooses whether to discard the recording.
+    ///
+    /// @return `false` if the recording is neither saved nor discarded, so that its tape has to stay
+    boolean finishRecording() {
+        try {
+            saveRecording();
+            return true;
+        } catch (final IOException e) {
+            final var discard = new ButtonType(text("tape.discard"), ButtonBar.ButtonData.NO);
+            final var keep = new ButtonType(text("tape.keep"), ButtonBar.ButtonData.CANCEL_CLOSE);
+            final var alert = new Alert(Alert.AlertType.WARNING,
+                    String.format(text("tape.unsaved"), this.tapeOutput, e.getMessage()), discard, keep);
+            themed(alert);
+            alert.setTitle(text("error.title"));
+            if (alert.showAndWait().orElse(keep) == keep) {
+                return false;
+            }
+            this.computer.cassette().saved();
+            return true;
         }
     }
 
@@ -589,6 +659,7 @@ public final class Z1013App extends Application {
         final var alert = new Alert(Alert.AlertType.ERROR, message);
         themed(alert);
         alert.setTitle(text("error.title"));
+        // Without waiting: the emulation goes on
         alert.show();
     }
 
@@ -613,14 +684,21 @@ public final class Z1013App extends Application {
     private void keyPressed(final KeyEvent event) {
         final var keyboard = this.computer.keyboard();
         final var code = event.getCode();
-        if (event.isControlDown() && code == KeyCode.R) {
+        final var first = this.keyRepeat.first(code);
+        if (KeyInput.control(event) && code == KeyCode.R) {
             reset();
         } else if (code == KeyCode.F5) {
-            pause(!this.pauseToggle.isSelected());
+            if (first) {
+                pause(!this.pauseToggle.isSelected());
+            }
         } else if (code == KeyCode.F9) {
-            change(this.settings.withPictureOnly(!this.settings.pictureOnly()));
+            if (first) {
+                change(this.settings.withPictureOnly(!this.settings.pictureOnly()));
+            }
         } else if (code == KeyCode.F11) {
-            fullScreen(!this.fullScreenToggle.isSelected());
+            if (first) {
+                fullScreen(!this.fullScreenToggle.isSelected());
+            }
         } else if (code == KeyCode.F10) {
             step();
         } else if (code == KeyCode.F12) {
@@ -633,35 +711,28 @@ public final class Z1013App extends Application {
                 return;
             }
             keyboard.set(key, true);
-        } else if (event.isControlDown() && code.isLetterKey()) {
-            keyboard.type(String.valueOf((char) (code.getChar().charAt(0) - '@')));
-        } else if (code == KeyCode.ENTER) {
-            keyboard.type("\r");
-        } else if (code == KeyCode.BACK_SPACE || code == KeyCode.LEFT) {
-            keyboard.type("\b");
-        } else if (code == KeyCode.RIGHT) {
-            keyboard.type("\t");
         } else {
-            return;
+            final var text = KeyInput.pressed(event);
+            if (text == null) {
+                return;
+            }
+            keyboard.type(text);
         }
         event.consume();
     }
 
-    // Printable characters; the monitor works in upper case, so the case is swapped
+    // Printable characters
     private void keyTyped(final KeyEvent event) {
-        final var text = event.getCharacter();
-        if (text.length() != 1 || event.isControlDown() || editing() || positions()) {
-            return;
-        }
-        final var character = Keyboard.swapCase(text.charAt(0));
-        if (character >= ' ' && character < Keyboard.DELETE) {
-            this.computer.keyboard().type(String.valueOf(character));
+        final var text = editing() || positions() ? null : KeyInput.typed(event);
+        if (text != null) {
+            this.computer.keyboard().type(text);
             event.consume();
         }
     }
 
     // With key positions kept, releasing a PC key releases its Z1013 key
     private void keyReleased(final KeyEvent event) {
+        this.keyRepeat.released();
         final var key = KeyboardView.keyAt(event.getCode());
         if (positions() && key >= 0) {
             this.computer.keyboard().set(key, false);
@@ -675,7 +746,7 @@ public final class Z1013App extends Application {
 
     // While a text field (the command search, the address) or the hex bytes have the focus, the keys belong to them
     private boolean editing() {
-        final var owner = this.stage.getScene().getFocusOwner();
+        final var owner = this.surface.getScene().getFocusOwner();
         return owner instanceof TextInputControl || this.memoryPanel.owns(owner);
     }
 
@@ -707,7 +778,6 @@ public final class Z1013App extends Application {
 
     @Override
     public void stop() {
-        saveRecording();
         if (this.sound != null) {
             this.sound.close();
         }
@@ -760,7 +830,11 @@ public final class Z1013App extends Application {
 
     private void showState() {
         if (this.computer.cassette().restingUnsaved(this.computer.cpu().cycles())) {
-            saveRecording();
+            try {
+                saveRecording();
+            } catch (final IOException e) {
+                showError(String.format(text("error.write"), this.tapeOutput, e.getMessage()));
+            }
         }
         if (this.tapeInput != null && wave(this.tapeInput)) {
             updateTapeState();

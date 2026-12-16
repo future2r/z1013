@@ -2,6 +2,7 @@ package name.ulbricht.z1013;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.stream.IntStream;
 
 /// A program in the Headersave format (`.z80`), the usual format of Z1013 software archives.
 ///
@@ -22,12 +23,15 @@ import java.util.Arrays;
 /// @param end the last address, inclusive
 /// @param run the address to start the program at
 /// @param type the type character
-/// @param name the name, at most 16 characters
+/// @param name the name; a file keeps its first 16 characters
 /// @param data the bytes from `start` to `end`
 record Program(int start, int end, int run, char type, String name, byte[] data) {
 
     /// Size of the header and of a block on tape.
     static final int BLOCK = 32;
+
+    /// The largest size of a program: the whole address space.
+    static final int MAX_SIZE = 0x10000;
 
     private static final int TYPE = 12;
     private static final int MARK = 13;
@@ -100,8 +104,9 @@ record Program(int start, int end, int run, char type, String name, byte[] data)
     /// @param start the address to load it at
     /// @param name the name, e.g. from the file name
     /// @return the program, run address = start address
+    /// @throws IllegalArgumentException if the file is empty or larger than [#MAX_SIZE]
     static Program raw(final byte[] file, final int start, final String name) {
-        if (file.length == 0 || file.length > ADDRESS_MASK + 1) {
+        if (file.length == 0 || file.length > MAX_SIZE) {
             throw new IllegalArgumentException("file size " + file.length);
         }
         return new Program(start, (start + file.length - 1) & ADDRESS_MASK, start, 'C', name, file);
@@ -135,6 +140,15 @@ record Program(int start, int end, int run, char type, String name, byte[] data)
         }
     }
 
+    /// Returns whether every byte lies in memory that can be written.
+    ///
+    /// @param computer the computer to load the program into
+    /// @return `false` if loading loses bytes, such as those beyond the RAM
+    boolean fits(final Z1013 computer) {
+        return IntStream.range(0, this.data.length)
+                .allMatch(index -> computer.writable((this.start + index) & ADDRESS_MASK));
+    }
+
     /// Reads a memory area as a program.
     ///
     /// @param bus the memory
@@ -144,11 +158,15 @@ record Program(int start, int end, int run, char type, String name, byte[] data)
     /// @param type the type character
     /// @param name the name
     /// @return the program
+    /// @throws IllegalArgumentException if the end lies before the start
     static Program save(final Bus bus, final int start, final int end, final int run, final char type,
             final String name) {
-        final var data = new byte[((end - start) & ADDRESS_MASK) + 1];
+        if (end < start) {
+            throw new IllegalArgumentException("end before start");
+        }
+        final var data = new byte[end - start + 1];
         for (var index = 0; index < data.length; index++) {
-            data[index] = (byte) bus.read((start + index) & ADDRESS_MASK);
+            data[index] = (byte) bus.read(start + index);
         }
         return new Program(start, end, run, type, name, data);
     }

@@ -2,6 +2,8 @@ package name.ulbricht.z1013;
 
 import java.util.Arrays;
 
+import javafx.beans.value.ObservableValue;
+import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
@@ -11,13 +13,15 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.stage.Window;
 
 /// Shows the 256 × 256 pixels of the Z1013 screen at any size.
 ///
 /// The picture is first enlarged pixel by pixel to the next whole multiple of 256 that is at
-/// least as large as the view, then scaled down smoothly. Every Z1013 pixel thus keeps the same
+/// least as large as the view (up to 2048 pixels), then scaled down smoothly. Every Z1013 pixel thus keeps the same
 /// size and sharp edges, also at sizes between the whole multiples. With [Scaling#INTEGER] the
-/// picture only takes whole multiples and the rest stays black.
+/// picture only takes whole multiples, without this limit, and the rest stays black. All this counts in pixels of
+/// the display, also when the display scaling of the system enlarges the window.
 ///
 /// Black pixels are left transparent: behind them lies the dark, slightly translucent glass of the
 /// tube (`Television`, style class `tv-glass`), through which the board shows. The characters are opaque.
@@ -29,7 +33,10 @@ final class ScreenView extends Region {
     private static final int TRANSPARENT = 0;
 
     private static final int SIZE = Display.SIZE;
+    // Limits the work for each picture at any size; whole multiples are always exact
     private static final int MAX_FACTOR = 8;
+    // Forgives rounding when a size snapped to pixels of the display is multiplied back
+    private static final double ROUNDING = 1e-3;
     // Radius of the glow in Z1013 pixels, and the largest radius a blur takes
     private static final double GLOW_RADIUS = 3;
     private static final double MAX_BLUR = 63;
@@ -42,7 +49,11 @@ final class ScreenView extends Region {
     private int[] enlarged = new int[0];
     private WritableImage image;
     private int factor;
+    private int size;
     private Scaling scaling = Scaling.SMOOTH;
+    // Pixels of the display per unit of the layout: the display scaling, e.g. 1.5 for 150 %
+    private final ObservableValue<Number> density = sceneProperty().flatMap(Scene::windowProperty)
+            .flatMap(Window::outputScaleXProperty).orElse(1.0);
     // The glow: a blurred copy of the picture lightens its surroundings
     private final GaussianBlur blur = new GaussianBlur();
     private final Blend glow = new Blend(BlendMode.SCREEN, null, this.blur);
@@ -54,6 +65,7 @@ final class ScreenView extends Region {
         this.scanLines.setMouseTransparent(true);
         this.scanLines.setVisible(false);
         getChildren().addAll(this.view, this.scanLines);
+        this.density.addListener((_, _, _) -> requestLayout());
     }
 
     /// Shows a new picture; its black pixels become transparent.
@@ -93,24 +105,37 @@ final class ScreenView extends Region {
     /// Returns the size of the picture for the space available.
     ///
     /// @param scaling whole multiples only, or any size
-    /// @param available the width and height available
-    /// @return the width and height of the picture; whole multiples are smaller than the space
-    ///     unless it is smaller than one multiple
-    static double size(final Scaling scaling, final double available) {
-        return scaling == Scaling.INTEGER && available >= SIZE ? Math.floor(available / SIZE) * SIZE : available;
+    /// @param available the width and height available, in units of the layout
+    /// @param density the pixels of the display per unit of the layout
+    /// @return the width and height of the picture in pixels of the display; whole multiples are smaller than
+    ///     the space unless it is smaller than one multiple
+    static int size(final Scaling scaling, final double available, final double density) {
+        final var pixels = (int) Math.max(1, available * density + ROUNDING);
+        return scaling == Scaling.INTEGER && pixels >= SIZE ? pixels / SIZE * SIZE : pixels;
+    }
+
+    /// Returns how often each pixel is repeated before the picture is scaled to its size.
+    ///
+    /// @param scaling whole multiples only, or any size
+    /// @param size the size of the picture in pixels of the display
+    /// @return the factor, limited unless only whole multiples are taken
+    static int factor(final Scaling scaling, final int size) {
+        final var factor = Math.ceilDiv(size, SIZE);
+        return scaling == Scaling.INTEGER ? factor : Math.min(MAX_FACTOR, factor);
     }
 
     /// Returns how much the picture is enlarged.
     ///
-    /// @return the size shown divided by 256
+    /// @return the pixels of the display per Z1013 pixel
     double scale() {
-        return this.view.getFitWidth() / SIZE;
+        return (double) this.size / SIZE;
     }
 
     @Override
     protected void layoutChildren() {
-        final var size = size(this.scaling, Math.max(1, Math.floor(Math.min(getWidth(), getHeight()))));
-        final var wanted = (int) Math.max(1, Math.min(MAX_FACTOR, Math.ceil(size / SIZE)));
+        final var pixelsPerUnit = this.density.getValue().doubleValue();
+        this.size = size(this.scaling, Math.min(getWidth(), getHeight()), pixelsPerUnit);
+        final var wanted = factor(this.scaling, this.size);
         if (wanted != this.factor) {
             this.factor = wanted;
             this.image = new WritableImage(SIZE * wanted, SIZE * wanted);
@@ -119,23 +144,24 @@ final class ScreenView extends Region {
             paint();
         }
         // Exact multiples need no smoothing
-        this.view.setSmooth(size != SIZE * this.factor);
-        this.view.setFitWidth(size);
-        this.view.setFitHeight(size);
-        this.blur.setRadius(Math.min(MAX_BLUR, GLOW_RADIUS * size / SIZE));
-        final var x = snapPositionX((getWidth() - size) / 2);
-        final var y = snapPositionY((getHeight() - size) / 2);
+        this.view.setSmooth(this.size != SIZE * this.factor);
+        final var length = this.size / pixelsPerUnit;
+        this.view.setFitWidth(length);
+        this.view.setFitHeight(length);
+        this.blur.setRadius(Math.min(MAX_BLUR, GLOW_RADIUS * length / SIZE));
+        final var x = snapPositionX((getWidth() - length) / 2);
+        final var y = snapPositionY((getHeight() - length) / 2);
         this.view.relocate(x, y);
         this.scanLines.relocate(x, y);
-        if (this.scanLines.isVisible() && this.scanLines.getWidth() != size) {
-            this.scanLines.setWidth(size);
-            this.scanLines.setHeight(size);
+        if (this.scanLines.isVisible() && this.scanLines.getWidth() != length) {
+            this.scanLines.setWidth(length);
+            this.scanLines.setHeight(length);
             final var graphics = this.scanLines.getGraphicsContext2D();
-            graphics.clearRect(0, 0, size, size);
+            graphics.clearRect(0, 0, length, length);
             graphics.setFill(GAP_COLOR);
-            final var line = size / SIZE;
+            final var line = length / SIZE;
             for (var row = 0; row < SIZE; row++) {
-                graphics.fillRect(0, (row + 1 - GAP) * line, size, GAP * line);
+                graphics.fillRect(0, (row + 1 - GAP) * line, length, GAP * line);
             }
         }
     }

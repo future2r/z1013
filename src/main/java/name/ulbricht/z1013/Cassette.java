@@ -27,12 +27,25 @@ final class Cassette {
     private double pending;
     private boolean recordLevel = true;
     private long lastOutput;
+    // Changes not in a file yet, and changes since the last attempt to write them
     private boolean unsaved;
+    private boolean due;
+    // The samples written since the last change
+    private int rest;
 
-    /// Sets the clock rate the CPU runs at, which turns clock cycles into time.
+    /// Sets the clock rate the CPU runs at, which turns clock cycles into time. The cycles so far count
+    /// at the old rate.
     ///
     /// @param hertz the clock cycles per second
-    void setClock(final long hertz) {
+    /// @param cycle the clock cycle of the change
+    void setClock(final long hertz, final long cycle) {
+        if (hertz == this.clockHz) {
+            return;
+        }
+        level(cycle);
+        if (this.recorded != null) {
+            fill(cycle);
+        }
         this.clockHz = hertz;
     }
 
@@ -85,6 +98,8 @@ final class Cassette {
         this.recordCycle = cycle;
         this.lastOutput = cycle;
         this.pending = 0;
+        this.rest = 0;
+        this.due = false;
         this.unsaved = false;
     }
 
@@ -92,6 +107,7 @@ final class Cassette {
     void stopRecording() {
         this.recorded = null;
         this.unsaved = false;
+        this.due = false;
     }
 
     /// Takes a change of the tape output.
@@ -102,18 +118,20 @@ final class Cassette {
         if (this.recorded != null && high != this.recordLevel) {
             fill(cycle);
             this.lastOutput = cycle;
+            this.rest = 0;
             this.unsaved = true;
+            this.due = true;
         }
         this.recordLevel = high;
     }
 
-    /// Returns whether the recording has changes not yet saved and the output has rested for a
+    /// Returns whether the recording has changes since the last call of [#wav] and the output has rested for a
     /// second since.
     ///
     /// @param cycle the clock cycle now
     /// @return `true` if it is time to save
     boolean restingUnsaved(final long cycle) {
-        return this.unsaved && cycle - this.lastOutput >= this.clockHz;
+        return this.due && cycle - this.lastOutput >= this.clockHz;
     }
 
     /// Returns whether the recording has changes not yet saved.
@@ -123,7 +141,8 @@ final class Cassette {
         return this.unsaved;
     }
 
-    /// Returns the recording so far as a WAV file and marks it saved.
+    /// Returns the recording so far as a WAV file. It stays unsaved until [#saved] tells that the file is
+    /// written.
     ///
     /// @param cycle the clock cycle now; the rest since the last change is included
     /// @return the contents of the file, or `null` when nothing is recorded
@@ -132,19 +151,26 @@ final class Cassette {
             return null;
         }
         fill(cycle);
-        this.unsaved = false;
+        this.due = false;
         return Wave.write(this.recorded.toByteArray(), RECORD_RATE);
     }
 
-    // Writes the current level up to a clock cycle
+    /// Takes note that the last WAV file was written.
+    void saved() {
+        this.unsaved = false;
+    }
+
+    // Writes the current level up to a clock cycle, at most MAX_GAP samples since the last change
     private void fill(final long cycle) {
         this.pending += (double) (cycle - this.recordCycle) * RECORD_RATE / this.clockHz;
         this.recordCycle = cycle;
         final var count = (int) Math.min(this.pending, Integer.MAX_VALUE);
         this.pending -= count;
         final var level = this.recordLevel ? HIGH : LOW;
-        for (var index = Math.min(count, MAX_GAP); index > 0; index--) {
+        final var samples = Math.min(count, MAX_GAP - this.rest);
+        for (var index = 0; index < samples; index++) {
             this.recorded.write(level);
         }
+        this.rest += samples;
     }
 }

@@ -10,6 +10,8 @@ import java.util.function.IntSupplier;
 /// the interrupt enable word. The handshake lines are not connected on the Z1013, so interrupts
 /// only come from the bit mode: when the monitored inputs meet the condition (all or any,
 /// active high or low), the port requests an interrupt with its vector; port A has priority.
+/// A port does not wait for the `RETI` of its service routine (the CPU does not report it): a routine
+/// that enables interrupts early can be interrupted again.
 final class Pio {
 
     /// One port of the PIO.
@@ -38,6 +40,7 @@ final class Pio {
 
         private void reset() {
             this.mode = 1;
+            this.output = 0;
             this.ioMask = 0xFF;
             this.interruptEnabled = false;
             this.interruptMask = 0xFF;
@@ -66,20 +69,6 @@ final class Pio {
         /// @return the last byte written to the data register
         int output() {
             return this.output;
-        }
-
-        /// Returns the interrupt vector.
-        ///
-        /// @return the vector, an even byte
-        int vector() {
-            return this.vector;
-        }
-
-        /// Returns whether the port may request interrupts.
-        ///
-        /// @return `true` if interrupts are enabled
-        boolean interruptEnabled() {
-            return this.interruptEnabled;
         }
 
         private int readData() {
@@ -111,9 +100,11 @@ final class Pio {
             if (this.expectIoMask) {
                 this.ioMask = value;
                 this.expectIoMask = false;
+                this.matched = false;
             } else if (this.expectInterruptMask) {
                 this.interruptMask = value;
                 this.expectInterruptMask = false;
+                this.matched = false;
             } else if ((value & 1) == 0) {
                 this.vector = value;
             } else if ((value & 0x0F) == 0x0F) {
@@ -124,16 +115,19 @@ final class Pio {
                 this.andFunction = (value & 0x40) != 0;
                 this.activeHigh = (value & 0x20) != 0;
                 this.expectInterruptMask = (value & 0x10) != 0;
-                this.pending = false;
+                if (this.expectInterruptMask) {
+                    this.pending = false;
+                }
             } else if ((value & 0x0F) == 0x03) {
                 this.interruptEnabled = (value & 0x80) != 0;
             }
-            this.matched = false;
         }
 
-        // Bit mode: a monitored input (mask bit 0) counts as active when it has the programmed level
+        // Bit mode: a monitored input (mask bit 0) counts as active when it has the programmed level.
+        // The request also waits while interrupts are disabled; nothing is monitored until an announced
+        // mask has arrived.
         private void poll() {
-            if (this.mode != MODE_BIT) {
+            if (this.mode != MODE_BIT || this.expectIoMask || this.expectInterruptMask) {
                 return;
             }
             final var monitored = ~this.interruptMask & this.ioMask & 0xFF;
@@ -143,10 +137,14 @@ final class Pio {
             final var levels = this.input.getAsInt() & monitored;
             final var active = this.activeHigh ? levels : ~levels & monitored;
             final var match = this.andFunction ? active == monitored : active != 0;
-            if (match && !this.matched && this.interruptEnabled) {
+            if (match && !this.matched) {
                 this.pending = true;
             }
             this.matched = match;
+        }
+
+        private boolean requesting() {
+            return this.pending && this.interruptEnabled;
         }
     }
 
@@ -162,7 +160,7 @@ final class Pio {
         this.b = new Port(inputB);
     }
 
-    /// Resets the PIO: both ports in input mode, interrupts disabled.
+    /// Resets the PIO: both ports in input mode, output registers cleared, interrupts disabled.
     void reset() {
         this.a.reset();
         this.b.reset();
@@ -212,19 +210,19 @@ final class Pio {
         this.b.poll();
     }
 
-    /// Returns the vector of the pending interrupt with the highest priority.
+    /// Returns the vector of the enabled, pending interrupt with the highest priority.
     ///
     /// @return the vector, or -1 if no interrupt is pending
     int pendingVector() {
-        if (this.a.pending) {
+        if (this.a.requesting()) {
             return this.a.vector;
         }
-        return this.b.pending ? this.b.vector : -1;
+        return this.b.requesting() ? this.b.vector : -1;
     }
 
     /// Tells the PIO that the CPU accepted the pending interrupt.
     void acknowledge() {
-        if (this.a.pending) {
+        if (this.a.requesting()) {
             this.a.pending = false;
         } else {
             this.b.pending = false;

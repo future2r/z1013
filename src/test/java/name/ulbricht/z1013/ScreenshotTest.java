@@ -9,10 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.ResourceBundle;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
-import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.image.PixelFormat;
@@ -43,15 +40,14 @@ final class ScreenshotTest {
     void window() throws Exception {
         final var file = System.getProperty("screenshot");
         assumeTrue(file != null && !file.isBlank(), "no -Dscreenshot=<file>");
-        startPlatform();
+        JavaFx.start();
         // The default settings, whatever other tests stored
         InMemoryPreferencesFactory.reset();
         // In English like the README
         final var locale = Locale.getDefault();
         Locale.setDefault(Locale.ROOT);
-        final var done = new CompletableFuture<Void>();
-        Platform.runLater(() -> {
-            try {
+        try {
+            JavaFx.run(() -> {
                 // The window of the application with the default settings, in the light theme
                 final var app = new Z1013App();
                 final var computer = app.computer();
@@ -68,13 +64,8 @@ final class ScreenshotTest {
                 root.applyCss();
                 root.layout();
                 writeSnapshot(scene, Path.of(file));
-                done.complete(null);
-            } catch (final IOException | RuntimeException e) {
-                done.completeExceptionally(e);
-            }
-        });
-        try {
-            done.get(30, TimeUnit.SECONDS);
+                return null;
+            });
         } finally {
             Locale.setDefault(locale);
         }
@@ -93,80 +84,74 @@ final class ScreenshotTest {
         final var directory = System.getProperty("shots");
         assumeTrue(directory != null && !directory.isBlank(), "no -Dshots=<directory>");
         Files.createDirectories(Path.of(directory));
-        startPlatform();
+        JavaFx.start();
         final var computer = new Z1013(RamSize.SIXTEEN_KB);
         computer.run(ONE_SECOND);
         final var messages = ResourceBundle.getBundle("name.ulbricht.z1013.messages");
-        final var done = new CompletableFuture<Void>();
-        Platform.runLater(() -> {
-            try {
-                final var state = new StatePanel(computer, messages);
-                state.update(2_000_000, 60);
-                final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
-                // Two bytes written at 0100, the next one half typed
-                final var memory = new MemoryPanel(computer, messages);
-                memory.goTo("100");
-                "3E2A1".chars().forEach(c -> memory.editor().type((char) c));
-                memory.update();
-                final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
-                surface.screen().show(screen(computer, Phosphor.WHITE));
-                final var status = new StatusBar(computer, surface.screen(), messages);
-                final var toolBar = new Z1013App().toolBar();
-                for (final var dark : new boolean[] {false, true}) {
-                    final var theme = dark ? "dark" : "light";
-                    snapshot(toolBar, dark, STATUS_WIDTH, TOOLBAR_HEIGHT,
-                            Path.of(directory, "toolbar-" + theme + ".png"));
-                    snapshot(state.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
-                            Path.of(directory, "state-" + theme + ".png"));
-                    snapshot(commands.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
-                            Path.of(directory, "commands-" + theme + ".png"));
-                    snapshot(memory.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
-                            Path.of(directory, "memory-" + theme + ".png"));
-                    snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
-                            Path.of(directory, "surface-" + theme + ".png"));
-                    // After the work surface, so that the screen has its size
-                    // Running in the light theme, paused in the dark one
-                    status.update(dark ? 0 : 1_998_000, 60, dark);
-                    snapshot(status.node(), dark, STATUS_WIDTH, STATUS_HEIGHT,
-                            Path.of(directory, "status-" + theme + ".png"));
-                    // The dialog pane gets the theme itself, as in the application
-                    final var settings = new SettingsDialog(Settings.DEFAULTS, messages).getDialogPane();
-                    if (dark) {
-                        settings.getStyleClass().add("dark");
-                    }
-                    snapshot(settings, dark, SETTINGS_WIDTH, SETTINGS_HEIGHT,
-                            Path.of(directory, "settings-" + theme + ".png"));
+        JavaFx.run(() -> {
+            final var state = new StatePanel(computer, messages);
+            state.update(2_000_000, 60);
+            final var commands = new CommandsPanel(messages, _ -> { }, () -> { });
+            // Two bytes written at 0100, the next one half typed
+            final var memory = new MemoryPanel(computer, messages);
+            memory.goTo("100");
+            "3E2A1".chars().forEach(c -> memory.editor().type((char) c));
+            memory.update();
+            final var surface = new WorkSurface(() -> { }, computer.keyboard(), messages);
+            surface.screen().show(screen(computer, Phosphor.WHITE));
+            final var status = new StatusBar(computer, surface.screen(), messages);
+            final var toolBar = new Z1013App().toolBar();
+            for (final var dark : new boolean[] {false, true}) {
+                final var theme = dark ? "dark" : "light";
+                snapshot(toolBar, dark, STATUS_WIDTH, TOOLBAR_HEIGHT,
+                        Path.of(directory, "toolbar-" + theme + ".png"));
+                snapshot(state.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
+                        Path.of(directory, "state-" + theme + ".png"));
+                snapshot(commands.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
+                        Path.of(directory, "commands-" + theme + ".png"));
+                snapshot(memory.node(), dark, SIDEBAR_WIDTH, SIDEBAR_HEIGHT,
+                        Path.of(directory, "memory-" + theme + ".png"));
+                snapshot(surface, dark, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
+                        Path.of(directory, "surface-" + theme + ".png"));
+                // After the work surface, so that the screen has its size
+                // Running in the light theme, paused in the dark one
+                status.update(dark ? 0 : 1_998_000, 60, dark);
+                snapshot(status.node(), dark, STATUS_WIDTH, STATUS_HEIGHT,
+                        Path.of(directory, "status-" + theme + ".png"));
+                // The dialog pane gets the theme itself, as in the application
+                final var settings = new SettingsDialog(Settings.DEFAULTS, messages).getDialogPane();
+                if (dark) {
+                    settings.getStyleClass().add("dark");
                 }
-                snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
-                        WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
-                // Amber, whole multiples only, glowing, with scan lines
-                surface.screen().show(screen(computer, Phosphor.AMBER));
-                surface.screen().setScaling(Scaling.INTEGER);
-                surface.screen().setGlow(true);
-                surface.screen().setScanLines(true);
-                snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
-                        Path.of(directory, "surface-amber.png"));
-                surface.screen().show(screen(computer, Phosphor.WHITE));
-                surface.screen().setScaling(Scaling.SMOOTH);
-                surface.screen().setGlow(false);
-                surface.screen().setScanLines(false);
-                // The S1 layer selected and a key held down
-                surface.keyboard().click(Keyboard.S1);
-                computer.keyboard().set(Keyboard.ENTER, true);
-                surface.keyboard().update();
-                snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
-                        Path.of(directory, "surface-layer.png"));
-                // Only the picture, in a wide space, green
-                surface.screen().show(screen(computer, Phosphor.GREEN));
-                surface.setPictureOnly(true);
-                snapshot(surface, true, WorkSurface.DESIGN_WIDTH * 1.4, WorkSurface.DESIGN_HEIGHT,
-                        Path.of(directory, "surface-picture.png"));
-                done.complete(null);
-            } catch (final IOException | RuntimeException e) {
-                done.completeExceptionally(e);
+                snapshot(settings, dark, SETTINGS_WIDTH, SETTINGS_HEIGHT,
+                        Path.of(directory, "settings-" + theme + ".png"));
             }
+            snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
+                    WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));
+            // Amber, whole multiples only, glowing, with scan lines
+            surface.screen().show(screen(computer, Phosphor.AMBER));
+            surface.screen().setScaling(Scaling.INTEGER);
+            surface.screen().setGlow(true);
+            surface.screen().setScanLines(true);
+            snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
+                    Path.of(directory, "surface-amber.png"));
+            surface.screen().show(screen(computer, Phosphor.WHITE));
+            surface.screen().setScaling(Scaling.SMOOTH);
+            surface.screen().setGlow(false);
+            surface.screen().setScanLines(false);
+            // The S1 layer selected and a key held down
+            surface.keyboard().click(Keyboard.S1);
+            computer.keyboard().set(Keyboard.ENTER, true);
+            surface.keyboard().update();
+            snapshot(surface, true, WorkSurface.DESIGN_WIDTH, WorkSurface.DESIGN_HEIGHT,
+                    Path.of(directory, "surface-layer.png"));
+            // Only the picture, in a wide space, green
+            surface.screen().show(screen(computer, Phosphor.GREEN));
+            surface.setPictureOnly(true);
+            snapshot(surface, true, WorkSurface.DESIGN_WIDTH * 1.4, WorkSurface.DESIGN_HEIGHT,
+                    Path.of(directory, "surface-picture.png"));
+            return null;
         });
-        done.get(30, TimeUnit.SECONDS);
     }
 
     private static void snapshot(final Node node, final boolean dark, final double width, final double height,
@@ -191,14 +176,6 @@ final class ScreenshotTest {
         image.getPixelReader().getPixels(0, 0, imageWidth, imageHeight, PixelFormat.getIntArgbInstance(), pixels, 0,
                 imageWidth);
         writePng(file, pixels, imageWidth, imageHeight);
-    }
-
-    private static void startPlatform() {
-        try {
-            Platform.startup(() -> { });
-        } catch (final IllegalStateException e) {
-            // already running
-        }
     }
 
     private static void writePng(final Path file, final int[] argb, final int width, final int height)

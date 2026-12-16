@@ -73,7 +73,7 @@ final class Disassembler {
         this.indexed = null;
         this.target = -1;
         var op = next();
-        while (op == PREFIX_IX || op == PREFIX_IY) {
+        if (op == PREFIX_IX || op == PREFIX_IY) {
             final var following = this.memory.applyAsInt(this.pc) & 0xFF;
             if (following == PREFIX_IX || following == PREFIX_IY || following == PREFIX_ED) {
                 // A prefix followed by another prefix acts as a NOP
@@ -299,9 +299,8 @@ final class Disassembler {
         };
     }
 
-    // ED: the index prefix has no effect
+    // ED; after an index prefix it is not reached
     private String extended(final int op) {
-        this.index = "HL";
         final var x = op >> 6;
         final var y = (op >> 3) & 7;
         final var z = op & 7;

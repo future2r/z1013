@@ -84,9 +84,9 @@ final class CpuTest {
 
     @Test
     void indexedBitOperationCopiesTheResultIntoARegister() {
-        // SET 1,(IX+2),B: undocumented DD CB 02 C8
-        load(0, 0xDD, 0xCB, 0x02, 0xC8);
-        this.cpu.setIx(0x400);
+        // LD IX,0400, SET 1,(IX+2),B: undocumented DD CB 02 C8
+        load(0, 0xDD, 0x21, 0x00, 0x04, 0xDD, 0xCB, 0x02, 0xC8);
+        this.cpu.step();
         this.memory[0x402] = 0x10;
         assertEquals(23, this.cpu.step());
         assertEquals(0x12, this.memory[0x402]);
@@ -138,19 +138,15 @@ final class CpuTest {
     }
 
     @Test
-    void retnRestoresTheInterruptFlag() {
-        // EI, NOP, then NMI, at 0066 RETN
-        load(0, 0xFB, 0x00);
-        load(0x66, 0xED, 0x45);
-        this.cpu.setSp(0x8000);
+    void loadingIShowsTheInterruptFlag() {
+        // EI, LD A,I, DI, LD A,I: P/V tells whether interrupts are enabled
+        load(0, 0xFB, 0xED, 0x57, 0xF3, 0xED, 0x57);
+        this.cpu.step();
+        assertEquals(9, this.cpu.step());
+        assertEquals(0x04, this.cpu.af() & 0x04);
         this.cpu.step();
         this.cpu.step();
-        assertEquals(11, this.cpu.nmi());
-        assertFalse(this.cpu.iff1());
-        assertTrue(this.cpu.iff2());
-        assertEquals(14, this.cpu.step());
-        assertTrue(this.cpu.iff1());
-        assertEquals(2, this.cpu.pc());
+        assertEquals(0, this.cpu.af() & 0x04);
     }
 
     @Test

@@ -71,10 +71,10 @@
         <test.jvm.options>-Djava.util.prefs.PreferencesFactory=name.ulbricht.z1013.InMemoryPreferencesFactory --add-opens name.ulbricht.z1013/name.ulbricht.z1013=java.prefs</test.jvm.options>
         <!-- JUnit tags left out of the tests: the CPU exercisers take about a minute; -Pzex runs them -->
         <excludedGroups>zex</excludedGroups>
-        <!-- Modules for the runtime image: the main module plus service providers it needs -->
-        <jlink.modules>${main.module}</jlink.modules>
-        <!-- further jlink options; empty if jvm.options is empty -->
-        <jlink.options>"--add-options=${jvm.options}"</jlink.options>
+        <!-- Modules for the runtime image: the main module plus service providers it needs (number formats) -->
+        <jlink.modules>${main.module},jdk.localedata</jlink.modules>
+        <!-- further jlink options; without add-options if jvm.options is empty. The locales are the languages of the user interface -->
+        <jlink.options>"--add-options=${jvm.options}" --include-locales=en,de</jlink.options>
         <app.name>Z1013</app.name>
         <!-- jpackage accepts only numeric versions -->
         <app.version>1.0.1</app.version>
@@ -318,6 +318,10 @@
                     <doclint>all</doclint>
                     <failOnWarnings>true</failOnWarnings>
                     <quiet>true</quiet>
+                    <!-- also packages the module does not export -->
+                    <additionalOptions>
+                        <additionalOption>--show-packages=all</additionalOption>
+                    </additionalOptions>
                 </configuration>
                 <executions>
                     <execution>

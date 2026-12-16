@@ -51,7 +51,7 @@ record Wave(boolean[] levels, int rate) {
                 final var length = size < 0 ? bytes.length - start : Math.min(size, bytes.length - start);
                 return levels(buffer, start, length, channels, bits, rate);
             }
-            if (size < 0 || start + size > bytes.length) {
+            if (size < 0 || size > bytes.length - start) {
                 break;
             }
             if (id.equals("fmt ") && size >= FORMAT_SIZE) {

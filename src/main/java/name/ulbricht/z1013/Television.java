@@ -61,7 +61,6 @@ final class Television extends Region {
     ///
     /// @param screen the view of the Z1013 picture, shown behind the glass
     Television(final ScreenView screen) {
-        getStyleClass().add("television");
         this.glass = new StackPane(screen);
         this.glass.getStyleClass().add("tv-glass");
         this.glare.getStyleClass().add("tv-glare");
@@ -277,7 +276,6 @@ final class Television extends Region {
             final double h, final double radius) {
         g.fillRoundRect(x, y, w, h, 2 * radius, 2 * radius);
     }
-
 
     private static LinearGradient vertical(final Color top, final Color bottom) {
         return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE, new Stop(0, top), new Stop(1, bottom));

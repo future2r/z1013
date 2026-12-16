@@ -38,6 +38,28 @@ final class WaveTest {
         assertThrows(IllegalArgumentException.class, () -> Wave.read(file(1, 24, 44_100, new byte[30])));
     }
 
+    @Test
+    void chunkLongerThanTheFileIsRejected() {
+        // The size of the fmt chunk: start + size overflows an int
+        final var bytes = file(1, 8, 44_100, new byte[30]);
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(16, Integer.MAX_VALUE);
+        assertThrows(IllegalArgumentException.class, () -> Wave.read(bytes));
+    }
+
+    @Test
+    void dataOfACutOffRecordingEndsWithTheFile() {
+        for (final var size : new int[] {1000, -1}) {
+            final var bytes = file(1, 8, 44_100, new byte[] {(byte) 0xC0, 0x40});
+            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(40, size);
+            assertArrayEquals(new boolean[] {true, false}, Wave.read(bytes).levels());
+        }
+    }
+
+    @Test
+    void emptyRecordingIsAValidFile() {
+        assertEquals(0, Wave.read(Wave.write(new byte[0], 22_050)).length());
+    }
+
     private static byte[] file(final int channels, final int bits, final int rate, final byte[] samples) {
         final var buffer = ByteBuffer.allocate(44 + samples.length).order(ByteOrder.LITTLE_ENDIAN);
         buffer.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + samples.length)

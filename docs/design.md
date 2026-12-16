@@ -10,7 +10,7 @@ the light theme follows the same layout.
 | Layout | "Workbench": one window. The work surface is on the left and a collapsible sidebar is on the right, with the tabs State, Commands and Memory |
 | Work surface | The circuit board, drawn after the assembly plan, lies dimmed in the background. It shows no activity: no LEDs and no access display. The screen and the keyboard lie on it, and a ribbon cable runs from the keyboard to connector X2 |
 | Reset | A square red key in a grey housing, at its real position at the bottom left of the board. Shortcut Ctrl+R |
-| Screen | 32 × 32 characters on a television set of the 1980s, seen from the front: wooden cabinet, grey front, the picture tube in a glossy black surround, on the right indicator lamps, two knobs, eight program keys, the power key and a speaker grille, all decoration and without a brand. The tube is always black, whatever the theme: a dark, slightly translucent glass (82 % opaque) through which the board shows, with a glare from the top left and darker, curved edges; the characters are opaque. Phosphor colour white (default: most Z1013 hung on a black-and-white television), green (as in the sketches) or amber. Integer or smooth scaling, optional glow and scan lines (the lower part of each of the 256 lines darker, as on a tube) |
+| Screen | 32 × 32 characters on a television set of the 1980s, seen from the front: wooden cabinet, grey front, the picture tube in a glossy black surround, on the right indicator lamps, two knobs, eight program keys, the power key and a speaker grille, all decoration and without a brand. The tube is always black, whatever the theme: a dark, slightly translucent glass (82 % opaque) through which the board shows, with a glare from the top left and darker, curved edges; the characters are opaque. Phosphor colour white (default: most Z1013 hung on a black-and-white television), green (as in the sketches) or amber. Integer or smooth scaling, counted in pixels of the display whatever its display scaling, optional glow and scan lines (the lower part of each of the 256 lines darker, as on a tube) |
 | Keyboard | The original 8 × 4 foil keyboard with S1–S4. Visible at start, can be hidden; the state is saved. The PC keyboard either translates characters (default) or keeps key positions (F1–F4 = S1–S4) |
 | Monitor | Only monitor 2.02 from Riesa; no switching between monitors |
 | Help | The Commands tab lists the monitor commands with their syntax. Clicking a command types it into the Z1013 input line |
@@ -38,12 +38,13 @@ From top to bottom:
    - Tape menu with a cassette symbol: file for `L`, file for `S`, rewind the file for `L`, remove both; its label
      names the chosen files ("cassette" when none is chosen and the monitor uses the real tape signal). A WAV file
      is the real tape signal: for `L` it plays from its beginning (the label shows how far), for `S` it records the
-     tape output
+     tape output; when it cannot be saved before the tape is removed or the window closes, a dialog asks whether to
+     keep or discard it
    - clock rate as a segmented control: 1 · 2 · 4 · Max, followed by "MHz"
    - on the right: only the picture (F9) and full screen (F11); keyboard on/off, sidebar on/off, Settings
    - Only the picture hides board, television, keyboard and reset key: the picture fills the work surface on
      black, with the scaling chosen. Full screen keeps toolbar, sidebar and status bar; only F11 leaves it, as
-     Esc belongs to the Z1013
+     Esc belongs to the sidebar (search and hex bytes)
    - The symbols are drawn in `Icons` (16 × 16, no library) and take the text colour of the theme; a selected
      switch shows its symbol in the accent colour.
 2. **Work area:** the board as the background, with these items on it:
@@ -69,7 +70,7 @@ From top to bottom:
 
 **Memory:**
 - an address field, jumps to 0100, the video RAM and the ROM, and "Follow PC", which keeps the PC in view
-  (a jump or scrolling switches it off)
+  (a jump, scrolling, selecting a byte or typing into it switches it off)
 - 16 rows of 8 bytes with address and characters; the byte at PC underlined, bytes written here in orange,
   ROM and addresses without memory grey
 - a clicked byte takes two hex digits and is written at once, also while the Z1013 runs; then the next byte is
@@ -116,7 +117,7 @@ Four rows of eight keys. S1 to S4 select a layer, and the active layer's labels 
 | 4 | `S1 S2 S3 S4 ← Space → Ent` | | |
 
 S3 gives lower case letters (`` ` a b … w``), and S4 is the control layer: row 1 gives the codes
-10–17, row 2 00–07, row 3 08–0F. In the sketch the keys are #1b6e6b on a body of #2b2f34. The keyboard
+10–17, row 2 00–07, row 3 08–0F. In the sketch the keys are #1b6e6b on a body of #2b2f34. Each key
 keeps an aspect ratio of about 1.36 : 1.
 
 ## Settings dialog
@@ -127,9 +128,9 @@ The dialog has these groups:
 - **Clock:** 1, 2, 4 MHz or unlimited, default 2 MHz.
 - **Keyboard input:**
   - translate characters (recommended) or keep key positions
-  - translated characters and on-screen keyboard clicks are typed at 80 ms a character
-  - a struck or typed key, and a PC key released in positional mode, stays down until the program has read it
-    (at most a second), for programs that poll the keyboard only now and then, such as Mazogs every 256 ms
+  - translated characters and on-screen keyboard clicks are typed at 80 ms a character, 100 ms with a shift key
+  - a struck or typed key, and a PC key released in positional mode, stays down until shortly after the program has read it
+    (at most a second at 2 MHz), for programs that poll the keyboard only now and then, such as Mazogs every 256 ms
   - a checkbox for the on-screen keyboard
 - **Image:** colour (white by default, green, amber), scaling (integer or smooth), glow, scan lines.
 - **Sound:** on or off, with a volume control (default on, 50 %). The speaker is port B bit 7 of the PIO, the tape
@@ -184,5 +185,5 @@ Main parts in percent of the board width and height:
 | Title and status bar | #101215 |
 | Lines | #22262b / #2c3036 |
 | Text, secondary text | #e6e8eb, #9aa1ab |
-| Accent (selection, active button) | #3fb8b0, #7fd6d0 on #1d3534 |
+| Accent (selection, active button) | #3fb8b0 on #1d3534 |
 | Reset key | gradient #f0443f → #c8201b → #9e1612 in a housing of #bdbdb7 |

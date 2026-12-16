@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -102,6 +103,16 @@ final class Z1013Test {
     }
 
     @Test
+    void loadStoresTheLastByteOfAFileOfOddLength() {
+        this.computer.tape().setInput(new byte[] {1, 2, 3});
+        this.computer.write(0x2003, 0x55);
+        this.computer.run(ONE_SECOND);
+        command(this.computer, "L 2000 201F");
+        assertEquals(3, this.computer.read(0x2002));
+        assertEquals(0x55, this.computer.read(0x2003));
+    }
+
+    @Test
     void loadContinuesWhereTheLastOneStopped() {
         final var program = new Program(0x3000, 0x303F, 0x3000, 'C', "TWO", new byte[2 * Program.BLOCK]);
         final var file = program.toBytes();
@@ -124,6 +135,40 @@ final class Z1013Test {
         // the monitor is still busy with the leader tone, inside CSAVE
         final var pc = this.computer.cpu().pc();
         assertTrue(pc >= 0xF369 && pc < 0xF3F8, Integer.toHexString(pc));
+    }
+
+    @Test
+    void anInterruptMaskOnPortBDoesNotCountAsReadingTheKeyboard() {
+        // Port B in bit mode, monitoring bit 5 as the monitor command N does; the program only loops
+        this.computer.write(0x1000, 0x18);
+        this.computer.write(0x1001, 0xFE);
+        this.computer.cpu().setPc(0x1000);
+        for (final var control : new int[] {0xCF, 0x7F, 0x17, 0xDF}) {
+            this.computer.out(0x03, control);
+        }
+        this.computer.out(0x08, 1);
+        this.computer.keyboard().type("A");
+        this.computer.run(ONE_SECOND / 4);
+        assertEquals(List.of(1), this.computer.keyboard().pressedKeys());
+        // The program reads the rows: then the key goes up
+        assertEquals(0x0E, this.computer.in(0x02) & 0x0F);
+        this.computer.run(Keyboard.AFTER_READ * 2);
+        assertEquals(List.of(), this.computer.keyboard().pressedKeys());
+    }
+
+    @Test
+    void singleStepStopsAfterOneInstruction() {
+        // INC A, INC A, JP F05F with a breakpoint at 0100, then N
+        this.computer.run(ONE_SECOND);
+        command(this.computer, "M 100");
+        command(this.computer, "3C 3C C3 5F F0;");
+        command(this.computer, "B 100");
+        command(this.computer, "E 100");
+        command(this.computer, "N");
+        final var pc = this.computer.read(0x61) | this.computer.read(0x62) << 8;
+        assertEquals(0x0101, pc, screenText());
+        command(this.computer, "N");
+        assertEquals(0x02, this.computer.read(0x61), screenText());
     }
 
     @Test

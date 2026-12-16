@@ -28,8 +28,10 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
   (white as on a black-and-white television, green, amber), scaling (whole multiples or any size), glow, scan lines,
   and sound on or off with its volume. They are
   kept for the next start.
+- Ctrl+R presses the reset key. While characters are translated, Ctrl and a letter type the control code of that
+  letter: Ctrl+L (the key S4 with T) clears the screen, and Ctrl+C is S4 with K, which ends several of the examples.
 - A key struck on the on-screen keyboard or typed as a translated character stays down until the program
-  has read it (at most a second), and so does a PC key released in positional mode. Games such as Mazogs look
+  has read it (at most a second at 2 MHz), and so does a PC key released in positional mode. Games such as Mazogs look
   at the keyboard only every quarter of a second and would otherwise miss a short press.
 - Sound: port B bit 7 of the PIO, the tape output, drives a speaker, as on a Z1013 with an amplifier at the tape
   socket. Programs make tones with it, and saving without a tape file sounds like the tape signal.
@@ -77,7 +79,7 @@ work surface, the toolbar, the status bar, the settings dialog and the tabs of t
 - **Load program …** reads a `.z80` file in the Headersave format, the usual format of Z1013
   software archives (32-byte header with start, end and run address, type and name), or a plain
   memory image after asking for its address. The bytes go straight into memory; for machine code (type `C`)
-  **Start** runs it with the monitor command `J`.
+  **Start** runs it with the monitor command `J`. A message says when part of it lies outside the RAM.
 - **Save program …** writes a memory area as a `.z80` file.
 - **Tape** chooses files for the monitor commands `L` and `S`. With a file chosen, the emulator
   copies the bytes at once instead of running the cassette routines: `L` reads the file from its
@@ -89,7 +91,8 @@ work surface, the toolbar, the status bar, the settings dialog and the tabs of t
   its beginning, at its own speed: type the `L` command first, then choose the file (or rewind it),
   as one would press play on a recorder. The menu shows how far it has played. Chosen for `S`, the
   tape output is recorded (8 bits, 22,050 Hz); the file is written a second after the output comes
-  to rest, rests longer than two seconds are shortened. The monitor's own routines and programs with
+  to rest, rests longer than two seconds are shortened. If it cannot be written, the recording is kept until you
+  discard it. The monitor's own routines and programs with
   tape routines of their own work with it, and recordings of real Z1013 tapes can be loaded
   (PCM, 8 or 16 bits, any sample rate).
 

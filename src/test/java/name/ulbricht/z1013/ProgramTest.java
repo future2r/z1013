@@ -87,6 +87,36 @@ final class ProgramTest {
     }
 
     @Test
+    void savingNeedsAnEndAfterTheStart() {
+        final var computer = new Z1013(RamSize.SIXTEEN_KB);
+        assertEquals(1, Program.save(computer, 0x0200, 0x0200, 0x0200, 'C', "one").data().length);
+        assertThrows(IllegalArgumentException.class,
+                () -> Program.save(computer, 0x0200, 0x0100, 0x0200, 'C', "typo"));
+    }
+
+    @Test
+    void addressesWrapAtTheEndOfMemory() {
+        final var file = Arrays.copyOf(HEADER, Program.BLOCK * 2);
+        // FFFE to 0001: four bytes
+        System.arraycopy(new byte[] {(byte) 0xFE, (byte) 0xFF, 0x01, 0x00}, 0, file, 0, 4);
+        System.arraycopy(new byte[] {1, 2, 3, 4}, 0, file, Program.BLOCK, 4);
+        final var program = Program.read(file);
+        assertEquals(4, program.data().length);
+        final var computer = new Z1013(RamSize.SIXTEEN_KB);
+        program.load(computer);
+        assertEquals(3, computer.read(0x0000));
+        assertEquals(4, computer.read(0x0001));
+    }
+
+    @Test
+    void programBeyondTheRamDoesNotFit() {
+        final var bytes = new byte[] {1, 2};
+        assertTrue(Program.raw(bytes, 0x3FFE, "").fits(new Z1013(RamSize.SIXTEEN_KB)));
+        assertFalse(Program.raw(bytes, 0x3FFF, "").fits(new Z1013(RamSize.SIXTEEN_KB)));
+        assertTrue(Program.raw(bytes, 0x3FFF, "").fits(new Z1013(RamSize.SIXTY_FOUR_KB)));
+    }
+
+    @Test
     void dataMustMatchTheAddresses() {
         assertThrows(IllegalArgumentException.class, () -> new Program(0, 1, 0, 'C', "", new byte[1]));
     }

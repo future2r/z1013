@@ -1,8 +1,6 @@
 package name.ulbricht.z1013;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -45,14 +43,54 @@ final class PioTest {
         assertEquals(0x8E, this.pio.read(DATA_B));
     }
 
+    // Bit mode, all inputs; interrupt when bit 0 is low
+    private void monitorBitZero(final int control, final int vector) {
+        this.pio.write(control, vector);
+        this.pio.write(control, 0xCF);
+        this.pio.write(control, 0xFF);
+        this.pio.write(control, 0x97);
+        this.pio.write(control, 0xFE);
+    }
+
     @Test
-    void vectorAndInterruptEnable() {
-        this.pio.write(CONTROL_A, 0x20);
-        this.pio.write(CONTROL_A, 0x83);
-        assertEquals(0x20, this.pio.a().vector());
-        assertTrue(this.pio.a().interruptEnabled());
+    void disabledInterruptsWaitUntilTheyAreEnabled() {
+        monitorBitZero(CONTROL_A, 0x20);
+        this.inputA = 0xFE;
+        this.pio.poll();
+        assertEquals(0x20, this.pio.pendingVector());
         this.pio.write(CONTROL_A, 0x03);
-        assertFalse(this.pio.a().interruptEnabled());
+        assertEquals(-1, this.pio.pendingVector());
+        this.pio.write(CONTROL_A, 0x83);
+        assertEquals(0x20, this.pio.pendingVector());
+        this.pio.acknowledge();
+
+        // A condition met while disabled counts as well
+        this.pio.write(CONTROL_A, 0x03);
+        this.inputA = 0xFF;
+        this.pio.poll();
+        this.inputA = 0xFE;
+        this.pio.poll();
+        assertEquals(-1, this.pio.pendingVector());
+        this.pio.write(CONTROL_A, 0x83);
+        assertEquals(0x20, this.pio.pendingVector());
+    }
+
+    @Test
+    void newMaskDropsThePendingInterruptAndTakesEffectBeforeTheNextOne() {
+        monitorBitZero(CONTROL_A, 0x20);
+        this.inputA = 0xFE;
+        this.pio.poll();
+        // Without a mask the request stays, with one it is dropped
+        this.pio.write(CONTROL_A, 0x87);
+        assertEquals(0x20, this.pio.pendingVector());
+        // Active high now; until the mask arrives, the old one must not take the high bit 0
+        this.inputA = 0xFF;
+        this.pio.poll();
+        this.pio.write(CONTROL_A, 0xB7);
+        this.pio.poll();
+        this.pio.write(CONTROL_A, 0xFF);
+        this.pio.poll();
+        assertEquals(-1, this.pio.pendingVector());
     }
 
     @Test
@@ -83,13 +121,26 @@ final class PioTest {
     }
 
     @Test
+    void andFunctionNeedsAllMonitoredInputs() {
+        this.inputA = 0x00;
+        this.pio.write(CONTROL_A, 0x20);
+        this.pio.write(CONTROL_A, 0xCF);
+        this.pio.write(CONTROL_A, 0xFF);
+        // enabled, AND, active high, mask follows: bits 0 and 1
+        this.pio.write(CONTROL_A, 0xF7);
+        this.pio.write(CONTROL_A, 0xFC);
+        this.inputA = 0x01;
+        this.pio.poll();
+        assertEquals(-1, this.pio.pendingVector());
+        this.inputA = 0x03;
+        this.pio.poll();
+        assertEquals(0x20, this.pio.pendingVector());
+    }
+
+    @Test
     void portAHasPriority() {
         for (final var control : new int[] {CONTROL_A, CONTROL_B}) {
-            this.pio.write(control, control == CONTROL_A ? 0x08 : 0x0A);
-            this.pio.write(control, 0xCF);
-            this.pio.write(control, 0xFF);
-            this.pio.write(control, 0x97);
-            this.pio.write(control, 0xFE);
+            monitorBitZero(control, control == CONTROL_A ? 0x08 : 0x0A);
         }
         this.inputA = 0xFE;
         this.inputB = 0xFE;
@@ -100,13 +151,15 @@ final class PioTest {
     }
 
     @Test
-    void resetDisablesInterrupts() {
-        this.pio.write(CONTROL_A, 0xCF);
-        this.pio.write(CONTROL_A, 0x00);
-        this.pio.write(CONTROL_A, 0x83);
+    void resetClearsThePorts() {
+        monitorBitZero(CONTROL_A, 0x20);
+        this.pio.write(DATA_A, 0x42);
+        this.inputA = 0xFE;
+        this.pio.poll();
         this.pio.reset();
         assertEquals(1, this.pio.a().mode());
         assertEquals(0xFF, this.pio.a().ioMask());
-        assertFalse(this.pio.a().interruptEnabled());
+        assertEquals(0, this.pio.a().output());
+        assertEquals(-1, this.pio.pendingVector());
     }
 }

@@ -143,20 +143,6 @@ final class Cpu {
         return (int) (this.cycles - start);
     }
 
-    /// Triggers a non-maskable interrupt.
-    ///
-    /// @return the clock cycles of the acknowledge
-    int nmi() {
-        this.halted = false;
-        this.iff1 = false;
-        incrementR();
-        push(this.pc);
-        this.pc = 0x66;
-        this.memptr = this.pc;
-        this.cycles += 11;
-        return 11;
-    }
-
     /// Returns the clock cycles executed since the CPU was created.
     ///
     /// @return the clock cycles
@@ -227,10 +213,6 @@ final class Cpu {
         return this.ix;
     }
 
-    void setIx(final int value) {
-        this.ix = value & 0xFFFF;
-    }
-
     int iy() {
         return this.iy;
     }
@@ -265,10 +247,6 @@ final class Cpu {
 
     boolean iff1() {
         return this.iff1;
-    }
-
-    boolean iff2() {
-        return this.iff2;
     }
 
     // ---- Decoding -------------------------------------------------------------------------------

@@ -26,8 +26,9 @@ final class HexEditor {
     private int base;
     private int selected;
     private int pending = -1;
+    private boolean following = true;
 
-    /// Creates the editor, showing memory from 0000.
+    /// Creates the editor, showing memory from 0000 and following the PC.
     ///
     /// @param computer the computer whose memory it edits
     HexEditor(final Z1013 computer) {
@@ -77,10 +78,25 @@ final class HexEditor {
         this.changed.clear();
     }
 
+    /// Returns whether the rows shown follow the PC. Every choice of other rows or of a byte ends it.
+    ///
+    /// @return `true` while following
+    boolean following() {
+        return this.following;
+    }
+
+    /// Starts or ends following the PC.
+    ///
+    /// @param on `true` to follow it
+    void setFollowing(final boolean on) {
+        this.following = on;
+    }
+
     /// Shows memory from an address on and selects it.
     ///
     /// @param address the address
     void show(final int address) {
+        this.following = false;
         this.base = address & ROW_MASK;
         this.selected = address & ADDRESS_MASK;
         this.pending = -1;
@@ -90,6 +106,7 @@ final class HexEditor {
     ///
     /// @param address the address
     void select(final int address) {
+        this.following = false;
         this.selected = address & ADDRESS_MASK;
         this.pending = -1;
         reveal(this.selected);
@@ -106,14 +123,15 @@ final class HexEditor {
     ///
     /// @param rows the rows to scroll, negative upwards
     void scroll(final int rows) {
+        this.following = false;
         this.base = this.base + rows * COLUMNS & ROW_MASK;
     }
 
-    /// Takes the PC into view if it is outside, with a few rows above it.
+    /// Takes the PC into view if it is outside, with a few rows above it, while following it.
     ///
     /// @param pc the program counter
     void follow(final int pc) {
-        if (!visible(pc)) {
+        if (this.following && !visible(pc)) {
             this.base = (pc & ROW_MASK) - ROWS_BEFORE_PC * COLUMNS & ROW_MASK;
         }
     }
@@ -126,7 +144,8 @@ final class HexEditor {
         return (address - this.base & ADDRESS_MASK) < SHOWN;
     }
 
-    /// Takes a hex digit for the selected byte; the second one writes it and selects the next byte.
+    /// Takes a hex digit for the selected byte, which comes into view; the second one writes it and
+    /// selects the next byte.
     ///
     /// @param character the character typed
     /// @return `false` if it is no hex digit or the selected byte cannot be written
@@ -136,6 +155,7 @@ final class HexEditor {
             return false;
         }
         if (this.pending < 0) {
+            select(this.selected);
             this.pending = digit;
         } else {
             this.computer.write(this.selected, this.pending * HEX + digit);

@@ -54,8 +54,11 @@ final class MemoryPanel {
         this.messages = messages;
         this.editor = new HexEditor(computer);
         this.follow = new ToggleButton(text("memory.follow"));
-        this.follow.setSelected(true);
-        this.follow.setOnAction(_ -> update());
+        this.follow.setOnAction(_ -> {
+            this.editor.setFollowing(this.follow.isSelected());
+            this.message = null;
+            update();
+        });
 
         this.address.setPromptText(text("memory.address"));
         this.address.setPrefColumnCount(5);
@@ -121,6 +124,20 @@ final class MemoryPanel {
         this.editor.clearChanges();
     }
 
+    /// Returns the button that follows the PC.
+    ///
+    /// @return the button
+    ToggleButton follow() {
+        return this.follow;
+    }
+
+    /// Returns the line under the bytes.
+    ///
+    /// @return the text of the selected byte, or an error
+    String info() {
+        return this.info.getText();
+    }
+
     /// Returns the editor behind the panel.
     ///
     /// @return the editor
@@ -131,9 +148,8 @@ final class MemoryPanel {
     /// Shows the current memory; with "Follow PC" on, the PC is kept in view.
     void update() {
         this.pc = this.computer.cpu().pc();
-        if (this.follow.isSelected()) {
-            this.editor.follow(this.pc);
-        }
+        this.editor.follow(this.pc);
+        this.follow.setSelected(this.editor.following());
         for (var row = 0; row < HexEditor.ROWS; row++) {
             final var text = new StringBuilder();
             this.rowAddresses[row].setText(String.format("%04X", this.editor.address(row, 0)));
@@ -180,9 +196,7 @@ final class MemoryPanel {
         return button;
     }
 
-    // Jumping somewhere ends following the PC
     private void show(final int target) {
-        this.follow.setSelected(false);
         this.message = null;
         this.editor.show(target);
         this.address.setText(String.format("%04X", target));
@@ -232,7 +246,7 @@ final class MemoryPanel {
         if (event.getDeltaY() == 0) {
             return;
         }
-        this.follow.setSelected(false);
+        this.message = null;
         this.editor.scroll(event.getDeltaY() > 0 ? -SCROLL_ROWS : SCROLL_ROWS);
         update();
         event.consume();

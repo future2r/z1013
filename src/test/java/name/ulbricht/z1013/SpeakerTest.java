@@ -45,6 +45,23 @@ final class SpeakerTest {
     }
 
     @Test
+    void changesBeyondTheCapacityAreDropped() {
+        this.speaker.render(0, 10, this.samples);
+        for (var cycle = 0; cycle < Speaker.CAPACITY; cycle++) {
+            this.speaker.set(cycle, cycle % 2 != 0);
+        }
+        // Dropped: the output stays high
+        this.speaker.set(Speaker.CAPACITY, false);
+        this.speaker.skip(Speaker.CAPACITY + 10);
+        assertEquals(1, this.speaker.render(Speaker.CAPACITY + 20, 10, this.samples));
+        assertEquals(1, this.samples[0], DELTA);
+        // There is room again
+        this.speaker.set(Speaker.CAPACITY + 20, false);
+        assertEquals(1, this.speaker.render(Speaker.CAPACITY + 30, 10, this.samples));
+        assertEquals(-1, this.samples[0], DELTA);
+    }
+
+    @Test
     void theMonitorsTapeRoutineTogglesTheOutput() {
         final var computer = new Z1013(RamSize.SIXTEEN_KB);
         computer.run(2_000_000);
