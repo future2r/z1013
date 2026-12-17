@@ -6,7 +6,7 @@
 
     <groupId>name.ulbricht</groupId>
     <artifactId>z1013</artifactId>
-    <version>1.0.1-SNAPSHOT</version>
+    <version>1.0.1</version>
 
     <name>Z1013</name>
     <description>Emulator of the Robotron Z1013 home computer</description>
@@ -31,7 +31,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <project.build.outputTimestamp>2026-12-15T12:29:31Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-17T12:53:51Z</project.build.outputTimestamp>
 
         <!-- Java -->
         <maven.compiler.release>27</maven.compiler.release>
