@@ -396,6 +396,35 @@
     -fx-padding: 8 0 0 0;
 }
 
+/* About dialog (about.fxml) */
+.about-content {
+    -fx-spacing: 14;
+}
+
+.about-head {
+    -fx-spacing: 16;
+}
+
+.about-text {
+    -fx-spacing: 4;
+    -fx-pref-width: 340;
+}
+
+.about-name {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.about-version,
+.about-key {
+    -fx-text-fill: -z-muted;
+}
+
+.about-facts {
+    -fx-hgap: 18;
+    -fx-vgap: 6;
+}
+
 /* Toolbar: groups of buttons joined into one bar, symbols only */
 .tool-group {
     -fx-spacing: -1;

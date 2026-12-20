@@ -206,7 +206,7 @@ public final class Z1013App extends Application {
         showState();
     }
 
-    /// Builds the toolbar: run control, programs and screenshot, tape, clock rate and the view.
+    /// Builds the toolbar: run control, programs and screenshot, tape, clock rate, the view and About.
     ///
     /// @return the toolbar
     ToolBar toolBar() {
@@ -262,6 +262,12 @@ public final class Z1013App extends Application {
             themed(dialog);
             dialog.showAndWait().ifPresent(this::change);
         });
+        final var aboutButton = icon(new Button(), Icons.ABOUT, "about.title");
+        aboutButton.setOnAction(_ -> {
+            final var dialog = new AboutDialog(About.current(this.messages), this.messages);
+            themed(dialog);
+            dialog.showAndWait();
+        });
         final var megahertz = new Label(text("clock.unit"));
         megahertz.getStyleClass().add("tool-unit");
         final var spacer = new Region();
@@ -269,7 +275,7 @@ public final class Z1013App extends Application {
         return new ToolBar(group(this.pauseToggle, this.stepButton), group(load, save, screenshot),
                 group(this.tapeMenu), group(clockSegments()), megahertz, spacer,
                 group(this.pictureToggle, this.fullScreenToggle),
-                group(this.keyboardToggle, this.sidebarToggle, settingsButton));
+                group(this.keyboardToggle, this.sidebarToggle, settingsButton), group(aboutButton));
     }
 
     // A button with a symbol only; its text is the tooltip, also for screen readers. The toolbar does

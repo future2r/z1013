@@ -46,7 +46,10 @@ enum Icons {
 
     /// Settings: three sliders.
     SETTINGS("M1 3h14v1.5H1z M1 7.25h14v1.5H1z M1 11.5h14v1.5H1z M3.5 1.5h2.5v4.5H3.5z M9.5 5.75H12v4.5H9.5z"
-            + " M5.5 10h2.5v4.5H5.5z", FillRule.NON_ZERO);
+            + " M5.5 10h2.5v4.5H5.5z", FillRule.NON_ZERO),
+
+    /// About: an "i" cut out of a circle.
+    ABOUT("M8 1a7 7 0 1 0 0 14a7 7 0 1 0 0 -14z M7 3.5h2v2H7z M7 7h2v5.5H7z");
 
     private final String path;
     private final FillRule rule;

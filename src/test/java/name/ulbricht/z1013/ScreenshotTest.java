@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 /// Writes PNGs to look at without opening a window: the whole window as in the application, with
 /// the monitor having shown a memory dump, with `mvnw test -Dtest=ScreenshotTest -Dscreenshot=<file>`
 /// (the picture at the top of the README); the work surface, the toolbar, the status
-/// bar, the settings dialog and the tabs of the sidebar in the light and the dark theme with
+/// bar, the settings and the About dialog and the tabs of the sidebar in the light and the dark theme with
 /// `-Dshots=<directory>`. Without the properties the tests are skipped.
 final class ScreenshotTest {
 
@@ -35,6 +35,8 @@ final class ScreenshotTest {
     private static final double TOOLBAR_HEIGHT = 44;
     private static final double SETTINGS_WIDTH = 720;
     private static final double SETTINGS_HEIGHT = 370;
+    private static final double ABOUT_WIDTH = 480;
+    private static final double ABOUT_HEIGHT = 260;
 
     @Test
     void window() throws Exception {
@@ -125,6 +127,11 @@ final class ScreenshotTest {
                 }
                 snapshot(settings, dark, SETTINGS_WIDTH, SETTINGS_HEIGHT,
                         Path.of(directory, "settings-" + theme + ".png"));
+                final var about = new AboutDialog(About.current(messages), messages).getDialogPane();
+                if (dark) {
+                    about.getStyleClass().add("dark");
+                }
+                snapshot(about, dark, ABOUT_WIDTH, ABOUT_HEIGHT, Path.of(directory, "about-" + theme + ".png"));
             }
             snapshot(surface, false, WorkSurface.DESIGN_WIDTH * SMALL_SURFACE,
                     WorkSurface.DESIGN_HEIGHT * SMALL_SURFACE, Path.of(directory, "surface-small.png"));

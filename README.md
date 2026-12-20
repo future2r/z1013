@@ -21,7 +21,8 @@ Details: [docs/design.md](docs/design.md). The emulator is one window, the "work
 - The toolbar shows symbols in groups, their names in the tooltips: pause (F5) and single step (F10); load and save
   programs and a screenshot of the Z1013 screen as PNG (F12); the tape files; the clock rate (1, 2 or 4 MHz or
   unlimited); only the picture without board, television and keyboard (F9) and full screen (F11, which also leaves
-  it); the keyboard and the sidebar on and off, and the settings.
+  it); the keyboard and the sidebar on and off, and the settings; at the far right **About Z1013** (version, short
+  description, and the versions of Java, JavaFX and the operating system).
 - Settings: memory size (1, 16 or 64 KB, effective after a reset), clock rate, keyboard mapping (translate characters
   or keep key positions, where F1 to F4 are S1 to S4; translated characters follow the monitor's key table, so digits
   also work where a program changes it, as the 3K BASIC does for `INPUT`), the on-screen keyboard, screen colour
@@ -72,7 +73,8 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 The picture above comes from `./mvnw test -Dtest=ScreenshotTest -Dscreenshot=docs/screenshot.png`: the whole window,
 rendered without opening it, after the monitor command `D F000 F07F`. With `-Dshots=<directory>` instead, it renders the
-work surface, the toolbar, the status bar, the settings dialog and the tabs of the sidebar in the light and the dark theme.
+work surface, the toolbar, the status bar, the settings and the About dialog and the tabs of the sidebar in the light and
+the dark theme.
 
 ## Programs and tape
 

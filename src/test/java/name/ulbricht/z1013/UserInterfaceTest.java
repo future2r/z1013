@@ -16,8 +16,10 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -54,6 +56,27 @@ final class UserInterfaceTest {
             final var dialog = new SettingsDialog(Settings.DEFAULTS, this.messages);
             final var apply = dialog.getDialogPane().getButtonTypes().getLast();
             assertEquals(Settings.DEFAULTS, dialog.getResultConverter().call(apply));
+            return null;
+        });
+    }
+
+    @Test
+    void aboutDialogShowsTheFacts() throws Exception {
+        JavaFx.run(() -> {
+            final var about = new About("Version 9.8.7", "27+1", "27.0.1", "Testix 1.0 (z80)");
+            final var dialog = new AboutDialog(about, this.messages);
+            final var pane = dialog.getDialogPane();
+            assertEquals(this.messages.getString("about.title"), dialog.getTitle());
+            final var texts = pane.lookupAll(".label").stream().map(node -> ((Label) node).getText()).toList();
+            assertTrue(texts.containsAll(List.of(this.messages.getString("app.title"), "Version 9.8.7",
+                    this.messages.getString("about.description"), "27+1", "27.0.1", "Testix 1.0 (z80)")),
+                    texts::toString);
+            final var icon = (ImageView) pane.lookup(".image-view");
+            assertEquals(AboutDialog.ICON_SIZE, icon.getImage().getWidth());
+            final var close = pane.getButtonTypes().getFirst();
+            assertEquals(1, pane.getButtonTypes().size());
+            assertEquals(this.messages.getString("about.close"), close.getText());
+            assertEquals(ButtonBar.ButtonData.CANCEL_CLOSE, close.getButtonData());
             return null;
         });
     }

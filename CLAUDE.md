@@ -67,7 +67,8 @@ examples and ROMs: `README.md`.
   `surface-small.png` at 60 %, `surface-layer.png` with S1 selected and Enter down,
   `surface-amber.png` with amber, whole multiples, glow and scan lines, `surface-picture.png` with only the
   picture), the toolbar (`toolbar-…`), the status
-  bar (`status-…`, dark: paused), the settings dialog (`settings-…`) and the sidebar tabs (`state-…`, `commands-…`, `memory-…` with
+  bar (`status-…`, dark: paused), the settings dialog (`settings-…`), the About dialog (`about-light.png`,
+  `about-dark.png`) and the sidebar tabs (`state-…`, `commands-…`, `memory-…` with
   two bytes written and one half typed). Check visible
   changes with it.
 - `examples/` is delivered with the application (jpackage `--app-content`, property `app.content.args`):
@@ -129,7 +130,9 @@ examples and ROMs: `README.md`.
 - Toolbar: symbols from `Icons` (SVG paths, 16 × 16, even-odd holes), grouped with
   `Z1013App.group` (style classes `tool-group`, `tool-first` … `tool-last`); the text of each button
   is its tooltip and accessible text. Screenshot (F12): `Png.encode`, the current picture with each
-  pixel doubled.
+  pixel doubled. About (the last button): `AboutDialog` loads its layout and texts from `about.fxml`
+  (module `javafx.fxml`; the package is opened to it for the `@FXML` fields) and sets only the icon and
+  the values of `About` (module version or "Development version", Java, JavaFX, operating system; `AboutTest`).
 - Sound: `Z1013` reports the level of port B bit 7 (`Pio.Port.pins`) with the CPU's clock cycle to
   `Speaker`, which averages the levels per sample; `SoundOutput` (javax.sound, 44.1 kHz) plays them
   each frame without blocking, drops what does not fit and removes the constant level with a

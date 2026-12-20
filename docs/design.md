@@ -41,7 +41,8 @@ From top to bottom:
      tape output; when it cannot be saved before the tape is removed or the window closes, a dialog asks whether to
      keep or discard it
    - clock rate as a segmented control: 1 · 2 · 4 · Max, followed by "MHz"
-   - on the right: only the picture (F9) and full screen (F11); keyboard on/off, sidebar on/off, Settings
+   - on the right: only the picture (F9) and full screen (F11); keyboard on/off, sidebar on/off, Settings; About
+     (an "i" in a circle, alone at the far right)
    - Only the picture hides board, television, keyboard and reset key: the picture fills the work surface on
      black, with the scaling chosen. Full screen keeps toolbar, sidebar and status bar; only F11 leaves it, as
      Esc belongs to the sidebar (search and hex bytes)

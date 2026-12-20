@@ -47,16 +47,28 @@ final class AppIcons {
     static <T> List<T> load(final Decoder<T> decoder) {
         final var images = new ArrayList<T>();
         for (final var size : SIZES) {
-            final var name = "icons/app-" + size + ".png";
-            try (var in = AppIcons.class.getResourceAsStream(name)) {
-                if (in == null) {
-                    throw new IllegalStateException("Missing icon resource " + name);
-                }
-                images.add(decoder.decode(in));
-            } catch (final IOException e) {
-                throw new UncheckedIOException("Cannot read icon resource " + name, e);
-            }
+            images.add(load(size, decoder));
         }
         return images;
+    }
+
+    /// Loads the icon image in one size.
+    ///
+    /// @param size the size in pixels, one of [#SIZES]
+    /// @return the image
+    static Image image(final int size) {
+        return load(size, Image::new);
+    }
+
+    private static <T> T load(final int size, final Decoder<T> decoder) {
+        final var name = "icons/app-" + size + ".png";
+        try (var in = AppIcons.class.getResourceAsStream(name)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing icon resource " + name);
+            }
+            return decoder.decode(in);
+        } catch (final IOException e) {
+            throw new UncheckedIOException("Cannot read icon resource " + name, e);
+        }
     }
 }
