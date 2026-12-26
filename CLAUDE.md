@@ -22,6 +22,7 @@ examples and ROMs: `README.md`; user interface: `docs/design.md`.
 - Run `mvnw verify` before every commit and commit only if it passes. Then review the diff for
   leftovers (debug output, commented-out code, missing tests).
 - Code, identifiers, Javadoc and all documentation are in English.
+- Documentation describes the current state briefly: no history, no user manual, nothing the code already says.
 - Doc comments are Markdown only (`///`, JEP 467); never write `/** */`.
 - Local variables use `var` wherever the type stays exactly the same (not with `null`, lambdas,
   array initializers, numeric widening or boxing).
@@ -51,8 +52,8 @@ examples and ROMs: `README.md`; user interface: `docs/design.md`.
   plays a `Wave` into port B bit 6 and records bit 7, timed in clock cycles at the chosen clock
   rate (2 MHz when unlimited). The 3K BASIC calls them through the monitor's jump table, so its
   `CSAVE`/`CLOAD` work with the files.
-- The keyboard layers follow the table in the monitor (normal, S1–S4); `docs/design.md` lists
-  them. Check keyboard changes with a test that types a monitor command (`Z1013Test`).
+- The keyboard layers follow the table in the monitor (normal, S1–S4), see `Keyboard`. Check keyboard changes
+  with a test that types a monitor command (`Z1013Test`).
 - `UserInterfaceTest` builds the window and the dialogs on the headless platform of JavaFX
   (`JavaFx.startHeadless`), so it also runs in the normal build and without a display.
 - Look at the user interface without opening a window: `mvnw test -Dtest=ScreenshotTest
@@ -109,5 +110,4 @@ examples and ROMs: `README.md`; user interface: `docs/design.md`.
   minute, so it carries the JUnit tag `zex` and runs only with `mvnw -Pzex verify` (and in the
   GitHub workflow). After changes to `Cpu`, run `mvnw -Pzex verify` before committing. `CpuTest` covers what they do not test: clock cycles, interrupts, HALT, R and I/O.
   Keep the interpreter free of allocations in the hot path.
-- The user interface follows `docs/design.md` (decisions, layout, keyboard, board
-  drawing, colours); update it when a decision changes.
+- The user interface follows `docs/design.md`; update it when a decision changes.

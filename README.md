@@ -5,8 +5,7 @@
 Emulator of the Robotron Z1013, the East German single-board home computer from VEB Robotron-Elektronik
 Riesa (1985), with Java 27 and JavaFX 27.
 
-The emulator reproduces the standard configuration: U880 CPU (Z80 compatible) at 2 MHz, 16 KB RAM,
-monitor 2.02, 32 × 32 character screen and the original 8 × 4 foil keyboard.
+It reproduces the standard configuration with monitor 2.02 and the original 8 × 4 foil keyboard.
 
 ## Requirements
 
@@ -35,9 +34,7 @@ program cassette are those of Robotron for the Z1013:
 | A Z1013 software archive | `machine-code/EDAS`, `machine-code/Mazogs` |
 | Saved in the emulator with `CSAVE` | `basic-3k/Squares`, `basic-kc/Squares` |
 
-Mondlandung was restored from a damaged copy whose last block was missing: the last line
-(`GOTO 1280`, numbered 1520 here) comes from another copy of the program, the end mark from what
-KC-BASIC writes itself.
+Mondlandung is put together from two copies, as the end of one is damaged.
 
 ## ROMs
 
