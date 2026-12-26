@@ -20,6 +20,3 @@ nbactions.xml
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Collected reference material, not part of the project
-/documentation/

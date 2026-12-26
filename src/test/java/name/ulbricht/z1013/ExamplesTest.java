@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/// The example programs in `examples/`, used the way the README describes it.
+/// The example programs in `examples/`, used the way a user runs them.
 final class ExamplesTest {
 
     private static final Path EXAMPLES = Path.of("examples");
@@ -171,7 +171,7 @@ final class ExamplesTest {
         assertTrue(screen.contains(" 19           361") && screen.contains(" 20           400"), screen);
     }
 
-    // Starts KC-BASIC and loads a recording from basic-kc with CLOAD "name", as the README describes
+    // Starts KC-BASIC and loads a recording from basic-kc with CLOAD "name"
     private void loadIntoKcBasic(final String name, final String file) throws IOException {
         this.computer.run(ONE_SECOND);
         Program.read(Files.readAllBytes(EXAMPLES.resolve("machine-code/KC Basic 10K.z80"))).load(this.computer);

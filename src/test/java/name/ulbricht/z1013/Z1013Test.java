@@ -44,7 +44,7 @@ final class Z1013Test {
 
     @Test
     void helloWorldTypedWithMRunsWithJ() {
-        // The first program of the README
+        // "Hello, World!" typed in machine code with the monitor
         this.computer.run(ONE_SECOND);
         command(this.computer, "M 100");
         command(this.computer, "E7 02 48 65 6C 6C 6F 2C 20 57 6F 72");
