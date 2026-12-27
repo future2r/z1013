@@ -20,6 +20,10 @@ public final class Tape {
     private int position;
     private Consumer<byte[]> output;
 
+    /// Creates a tape without files.
+    Tape() {
+    }
+
     /// Chooses the file `L` reads from.
     ///
     /// @param file the contents of the file, or `null` to let `L` run the original routine

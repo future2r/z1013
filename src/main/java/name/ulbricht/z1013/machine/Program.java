@@ -50,6 +50,9 @@ public record Program(int start, int end, int run, char type, String name, byte[
         data = data.clone();
     }
 
+    /// Returns the bytes.
+    ///
+    /// @return a copy of the bytes from `start` to `end`
     @Override
     public byte[] data() {
         return this.data.clone();

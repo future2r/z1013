@@ -19,6 +19,10 @@ public final class Speaker {
     private boolean level = true;
     private double rendered = -1;
 
+    /// Creates a speaker with the output high.
+    Speaker() {
+    }
+
     /// Sets the level of the output.
     ///
     /// @param cycle the clock cycle of the change

@@ -33,6 +33,10 @@ public final class Cassette {
     // The samples written since the last change
     private int rest;
 
+    /// Creates a recorder without a cassette.
+    Cassette() {
+    }
+
     /// Sets the clock rate the CPU runs at, which turns clock cycles into time. The cycles so far count
     /// at the old rate.
     ///
