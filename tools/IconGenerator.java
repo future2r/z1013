@@ -26,7 +26,7 @@ import javax.imageio.ImageIO;
 /// with Java2D: small sizes leave out the traces and the pins and make the key larger.
 public final class IconGenerator {
 
-    private static final Path WINDOW_ICONS = Path.of("src/main/resources/name/ulbricht/z1013/icons");
+    private static final Path WINDOW_ICONS = Path.of("src/main/resources/name/ulbricht/z1013/ui/icons");
     private static final Path WINDOWS_ICON = Path.of("src/packaging/windows/z1013.ico");
     private static final Path LINUX_ICON = Path.of("src/packaging/linux/z1013.png");
     private static final Path MACOS_ICON = Path.of("src/packaging/macos/z1013.icns");

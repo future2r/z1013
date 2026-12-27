@@ -2,6 +2,9 @@ package name.ulbricht.z1013;
 
 import javafx.scene.input.KeyEvent;
 
+import name.ulbricht.z1013.machine.Keyboard;
+import name.ulbricht.z1013.machine.KeyboardLayout;
+
 /// What the keys of the PC keyboard type on the Z1013 when characters are translated.
 ///
 /// Windows reports AltGr as Ctrl and Alt together. Characters typed with it, such as `@`, `[` and `]`
@@ -49,7 +52,7 @@ final class KeyInput {
         if (text.length() != 1 || control(event)) {
             return null;
         }
-        final var character = Keyboard.swapCase(text.charAt(0));
+        final var character = KeyboardLayout.swapCase(text.charAt(0));
         return character >= ' ' && character < Keyboard.DELETE ? String.valueOf(character) : null;
     }
 }

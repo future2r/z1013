@@ -5,6 +5,8 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.SourceDataLine;
 
+import name.ulbricht.z1013.machine.Speaker;
+
 /// Plays the samples of the [Speaker] on the sound card: 44.1 kHz, 16 bits, mono.
 ///
 /// Each frame adds what the emulation produced since the last one, without waiting for the sound
@@ -62,16 +64,21 @@ final class SoundOutput implements AutoCloseable {
             count = speaker.render(until, cyclesPerSample, this.samples);
             final var queued = (this.line.getBufferSize() - this.line.available()) / 2;
             final var frames = Math.max(0, Math.min(count, MAX_QUEUED_FRAMES - queued));
-            for (var index = 0; index < frames; index++) {
-                final var input = this.samples[index] * volume;
-                this.lastOutput = input - this.lastInput + HIGH_PASS * this.lastOutput;
-                this.lastInput = input;
-                final var value = (int) Math.round(this.lastOutput * AMPLITUDE);
-                this.bytes[2 * index] = (byte) value;
-                this.bytes[2 * index + 1] = (byte) (value >> Byte.SIZE);
-            }
+            fillBytes(frames, volume);
             this.line.write(this.bytes, 0, frames * 2);
         } while (count == this.samples.length);
+    }
+
+    // Turns samples into 16-bit values, without their constant level
+    private void fillBytes(final int frames, final double volume) {
+        for (var index = 0; index < frames; index++) {
+            final var input = this.samples[index] * volume;
+            this.lastOutput = input - this.lastInput + HIGH_PASS * this.lastOutput;
+            this.lastInput = input;
+            final var value = (int) Math.round(this.lastOutput * AMPLITUDE);
+            this.bytes[2 * index] = (byte) value;
+            this.bytes[2 * index + 1] = (byte) (value >> Byte.SIZE);
+        }
     }
 
     @Override

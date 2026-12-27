@@ -15,6 +15,12 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
+import name.ulbricht.z1013.machine.ClockRate;
+import name.ulbricht.z1013.machine.Keyboard;
+import name.ulbricht.z1013.machine.Phosphor;
+import name.ulbricht.z1013.settings.KeyboardMode;
+import name.ulbricht.z1013.settings.Scaling;
+
 final class MessagesTest {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("%[-+#0-9.$]*[a-zA-Z%]");

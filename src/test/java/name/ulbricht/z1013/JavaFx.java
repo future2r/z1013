@@ -1,19 +1,28 @@
 package name.ulbricht.z1013;
 
-import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import javafx.application.Platform;
 
 /// Runs tests of the user interface on the JavaFX thread.
-final class JavaFx {
+public final class JavaFx {
+
+    /// What a test does on the JavaFX thread.
+    @FunctionalInterface
+    public interface Action {
+
+        /// Does it.
+        ///
+        /// @throws Exception what fails the test
+        void run() throws Exception;
+    }
 
     private JavaFx() {
     }
 
     /// Starts JavaFX unless it runs already.
-    static void start() {
+    public static void start() {
         try {
             Platform.startup(() -> { });
         } catch (final IllegalStateException e) {
@@ -23,7 +32,7 @@ final class JavaFx {
 
     /// Starts JavaFX without a display, so that nothing appears on the screen and a build server needs
     /// none.
-    static void startHeadless() {
+    public static void startHeadless() {
         System.setProperty("glass.platform", "Headless");
         System.setProperty("prism.order", "sw");
         start();
@@ -33,11 +42,11 @@ final class JavaFx {
     ///
     /// @param action the action; what it throws fails the test
     /// @throws Exception what the action threw
-    static void run(final Callable<?> action) throws Exception {
+    public static void run(final Action action) throws Exception {
         final var done = new CompletableFuture<Void>();
         Platform.runLater(() -> {
             try {
-                action.call();
+                action.run();
                 done.complete(null);
             } catch (final Throwable e) {
                 done.completeExceptionally(e);

@@ -10,5 +10,5 @@ module name.ulbricht.z1013 {
     // Only the JavaFX launcher needs access, to create the application class
     exports name.ulbricht.z1013 to javafx.graphics;
     // FXMLLoader injects the @FXML fields of the dialogs it loads
-    opens name.ulbricht.z1013 to javafx.fxml;
+    opens name.ulbricht.z1013.dialog to javafx.fxml;
 }

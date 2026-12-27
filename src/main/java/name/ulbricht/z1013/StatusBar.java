@@ -10,6 +10,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Circle;
 
+import name.ulbricht.z1013.machine.ClockRate;
+import name.ulbricht.z1013.machine.Z1013;
+import name.ulbricht.z1013.settings.KeyboardMode;
+import name.ulbricht.z1013.surface.ScreenView;
+
 /// The status bar under the work surface: run state, measured clock rate and speed (in percent of
 /// the original 2 MHz), frames per second, RAM size and monitor on the left; keyboard input and
 /// screen scaling on the right.
@@ -68,13 +73,20 @@ final class StatusBar {
     /// @param paused whether the emulation is paused
     void update(final double clockHz, final double framesPerSecond, final boolean paused) {
         final var halted = this.computer.cpu().halted();
-        this.runState.setText(text(paused ? "status.paused" : halted ? "status.halted" : "status.running"));
+        this.runState.setText(text(runStateKey(paused, halted)));
         this.runState.pseudoClassStateChanged(HALTED, paused || halted);
         this.clock.setText(String.format(text("status.clock"), clockHz / MEGA,
                 clockHz / ClockRate.ORIGINAL_HZ * PERCENT));
         this.frames.setText(String.format(text("status.frames"), framesPerSecond));
         this.memory.setText(String.format(text("status.memory"), this.computer.ramSize().kilobytes()));
         this.scale.setText(String.format(text("status.scale"), this.screen.scale()));
+    }
+
+    private static String runStateKey(final boolean paused, final boolean halted) {
+        if (paused) {
+            return "status.paused";
+        }
+        return halted ? "status.halted" : "status.running";
     }
 
     /// Shows how the PC keyboard drives the Z1013 keyboard.

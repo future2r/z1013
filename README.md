@@ -38,7 +38,7 @@ Mondlandung is put together from two copies, as the end of one is damaged.
 
 ## ROMs
 
-`src/main/resources/name/ulbricht/z1013` contains the two ROMs of the original:
+`src/main/resources/name/ulbricht/z1013/machine` contains the two ROMs of the original:
 
 | File | Contents | CRC32 |
 |---|---|---|
